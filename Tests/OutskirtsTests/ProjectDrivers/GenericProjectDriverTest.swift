@@ -20,6 +20,15 @@ final class GenericProjectDriverTest: XCTestCase {
         try super.tearDownWithError()
     }
 
+    func testVerificationBuildIsRefused() throws {
+        let driver = try GenericProjectDriver(genericProjectConfig: write(#"{"indexstores": [".build/out"]}"#), configuration: Configuration())
+
+        XCTAssertThrowsError(try driver.verifyBuild(buildTests: false)) { error in
+            guard case PeripheryError.verificationBuildUnsupported = error else { return XCTFail("\(error)") }
+        }
+        XCTAssertThrowsError(try driver.verificationBuildCommands(buildTests: true))
+    }
+
     func testMinimalConfigWithOnlyIndexstores() throws {
         let file = try write(#"{"indexstores": [".build/out"]}"#)
 

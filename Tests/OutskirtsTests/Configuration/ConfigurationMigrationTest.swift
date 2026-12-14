@@ -35,7 +35,7 @@ final class ConfigurationMigrationTest: XCTestCase {
             try write(migrated, to: "migrated.yml")
 
             XCTAssertTrue(migrated.contains("\nversion: 2\n"), key)
-            XCTAssertTrue(ConfigurationV2.Section(rawValue: key) != nil || !migrated.contains("\n\(key):"), "\(key) is a top-level key:\n\(migrated)")
+            XCTAssertTrue(ConfigurationV2.Section(rawValue: key) != nil || ConfigurationKeyMapping.topLevelKeys.contains(key) || !migrated.contains("\n\(key):"), "\(key) is a top-level key:\n\(migrated)")
             XCTAssertEqual(try settings(of: "migrated.yml"), try settings(of: ".outskirts.yml"), "\(key):\n\(migrated)")
             XCTAssertNotEqual(try settings(of: ".outskirts.yml"), settings(defaults), "\(key) keeps its default value")
         }
@@ -164,7 +164,7 @@ final class ConfigurationMigrationTest: XCTestCase {
         case .stringList, .pathList, .reportExclude:
             return "[\"Sample/**\"]"
         case let .enumeration(values):
-            let current = try XCTUnwrap((setting.wrappedValue as? any RawRepresentable)?.rawValue as? String)
+            let current = (setting.wrappedValue as? any RawRepresentable)?.rawValue as? String
             return try XCTUnwrap(values.first { $0 != current })
         case let .intEnumeration(values):
             let current = try XCTUnwrap((setting.wrappedValue as? any RawRepresentable)?.rawValue as? Int)

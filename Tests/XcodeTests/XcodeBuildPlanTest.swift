@@ -68,6 +68,33 @@
             XCTAssertEqual(Array(command.prefix(5)), ["xcodebuild", "-project", "/tmp/Sample/Sample.xcodeproj", "-scheme", "SchemeA"])
         }
 
+        func testVerificationBuildCommand_buildsWithoutTestsNorIndex() throws {
+            let xcodebuild = Xcodebuild(shell: RecordingShell(), logger: logger, cacheDirectory: TestCacheDirectory.path)
+            let arguments = ["-destination", "generic/platform=iOS"]
+
+            let build = try xcodebuild.buildCommand(project: ProjectStub(), scheme: "SchemeA", allSchemes: ["SchemeA"], additionalArguments: arguments)
+            let verification = try xcodebuild.verificationBuildCommand(project: ProjectStub(), scheme: "SchemeA", allSchemes: ["SchemeA"], additionalArguments: arguments, buildTests: false)
+
+            XCTAssertEqual(verification.count, build.count)
+            XCTAssertEqual(Array(verification.suffix(2)), arguments)
+            XCTAssertTrue(verification.contains("build"))
+            XCTAssertFalse(verification.contains("build-for-testing"))
+            XCTAssertTrue(verification.contains("COMPILER_INDEX_STORE_ENABLE=NO"))
+            XCTAssertTrue(verification.contains("INDEX_ENABLE_DATA_STORE=NO"))
+            XCTAssertEqual(verification[verification.firstIndex(of: "-derivedDataPath")! + 1], build[build.firstIndex(of: "-derivedDataPath")! + 1])
+        }
+
+        func testVerificationBuildCommand_withTests_isTheBuildCommandWithoutIndex() throws {
+            let xcodebuild = Xcodebuild(shell: RecordingShell(), logger: logger, cacheDirectory: TestCacheDirectory.path)
+            let arguments = ["-destination", "generic/platform=iOS"]
+
+            let build = try xcodebuild.buildCommand(project: ProjectStub(), scheme: "SchemeA", allSchemes: ["SchemeA"], additionalArguments: arguments)
+            let verification = try xcodebuild.verificationBuildCommand(project: ProjectStub(), scheme: "SchemeA", allSchemes: ["SchemeA"], additionalArguments: arguments, buildTests: true)
+
+            XCTAssertEqual(verification, build.map { $0.hasSuffix("_STORE_ENABLE=YES") || $0.hasSuffix("_DATA_STORE=YES") ? $0.replacingOccurrences(of: "=YES", with: "=NO") : $0 })
+            XCTAssertTrue(verification.contains("build-for-testing"))
+        }
+
         func testPlan_hasOneCommandPerScheme_andRunsNoBuild() throws {
             let configuration = Configuration()
             configuration.buildArguments = ["SWIFT_TREAT_WARNINGS_AS_ERRORS=NO"]

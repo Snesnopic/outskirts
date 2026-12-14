@@ -73,6 +73,12 @@ final class SPMVariantBuildTest: XCTestCase {
 
     // MARK: - Without every_variant
 
+    func testVerificationLogTail_stripsANSIEscapes() {
+        let tail = VerificationBuild.logTail("/x/A.swift:4:15: \u{1B}[1;31merror: \u{1B}[1;39mcannot find 'genValue' in scope\u{1B}[0;0m")
+
+        XCTAssertEqual(tail, "/x/A.swift:4:15: error: cannot find 'genValue' in scope")
+    }
+
     func testWithoutEveryVariant_buildsOnceWithTheConfiguredArguments() throws {
         let configuration = configuration { $0.cleanBuild = true }
         let shell = RecordingShell()
@@ -213,5 +219,55 @@ final class SPMVariantBuildTest: XCTestCase {
         XCTAssertEqual(SPMProjectDriver.variantPlatforms(triples), [.iOS, .macOS])
         XCTAssertEqual(SPMProjectDriver.variantPlatforms(unknown), [])
         XCTAssertEqual(SPMProjectDriver.variantPlatforms(host), [.host])
+    }
+
+    // MARK: - Verification build
+
+    func testVerificationBuildsEveryVariant() throws {
+        let shell = RecordingShell()
+        let driver = driver(everyVariant(), shell: shell)
+
+        try driver.verifyBuild(buildTests: false)
+
+        let builds = try driver.builds()
+        XCTAssertEqual(builds.count, 3)
+        XCTAssertEqual(shell.commands, try builds.map { build in
+            let scratchPath = try XCTUnwrap(build.scratchPath)
+            let arguments = build.indexStorePath == nil ? build.arguments : Array(build.arguments.dropLast(4))
+            XCTAssertEqual(Array(arguments.suffix(2)), ["--scratch-path", scratchPath.string])
+            return ["swift", "build"] + arguments + ["--disable-index-store"]
+        })
+        XCTAssertTrue(shell.commands.allSatisfy { !$0.contains("--build-tests") && !$0.contains("-index-store-path") })
+    }
+
+    func testVerificationBuildWithoutEveryVariantUsesTheConfiguredArguments() throws {
+        let configuration = configuration()
+        let shell = RecordingShell()
+
+        try driver(configuration, shell: shell).verifyBuild(buildTests: false)
+
+        XCTAssertEqual(shell.commands, [["swift", "build"] + configuration.buildArguments + ["--disable-index-store"]])
+    }
+
+    func testVerificationBuildWithTestsBuildsTheTests() throws {
+        let configuration = configuration()
+
+        XCTAssertEqual(try driver(configuration, shell: RecordingShell()).verificationBuildCommands(buildTests: true), [
+            ["swift", "build", "--build-tests"] + configuration.buildArguments + ["--disable-index-store"],
+        ])
+    }
+
+    func testFailedVerificationBuildCarriesTheEndOfTheLog() throws {
+        let configuration = configuration { $0.buildArguments.append("failing") }
+        let shell = RecordingShell(failing: "failing")
+
+        XCTAssertThrowsError(try driver(configuration, shell: shell).verifyBuild(buildTests: false)) { error in
+            guard case let PeripheryError.verificationBuildFailed(cmd, logTail) = error else {
+                return XCTFail("\(error)")
+            }
+
+            XCTAssertEqual(cmd.first, "swift")
+            XCTAssertTrue(logTail.contains("no available Swift SDK"))
+        }
     }
 }

@@ -17,7 +17,9 @@ final class ConfigurationV2SchemaTest: XCTestCase {
 
         XCTAssertEqual(schema["$id"] as? String, "https://outskirts.dev/schemas/config-v2.json")
         XCTAssertEqual(schema["additionalProperties"] as? Bool, false)
-        XCTAssertEqual(Set(properties.keys), Set(["version", "extends", "overrides"] + ConfigurationV2.Section.allCases.map(\.rawValue)))
+        XCTAssertEqual(Set(properties.keys), Set(["version", "preview", "extends", "overrides"] + ConfigurationV2.Section.allCases.map(\.rawValue)))
+
+        XCTAssertEqual(properties["preview"]?["enum"] as? [String], ["4.0"])
 
         for section in ConfigurationV2.Section.allCases {
             let keys = try XCTUnwrap(properties[section.rawValue]?["properties"] as? [String: [String: Any]], section.rawValue)

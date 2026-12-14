@@ -166,6 +166,18 @@ final class ConfigurationV2LoadTest: XCTestCase {
         }
     }
 
+    func testPreviewIsATopLevelKeyBesideVersion() throws {
+        for value in ["4.0", "'4.0'"] {
+            let configuration = try load(write("version: 2\npreview: \(value)\n"))
+
+            XCTAssertEqual(configuration.preview, .v4, value)
+            XCTAssertTrue(configuration.$preview.isGiven, value)
+        }
+
+        let file = try write("version: 2\nreport:\n  preview: '4.0'\n")
+        XCTAssertEqual(try loadError(file), ["\(file):3:3: unknown key 'report.preview'"])
+    }
+
     func testEmptySectionsAreValid() throws {
         let configuration = try load(write("version: 2\nproject:\nrules: {}\n"))
 

@@ -2,6 +2,7 @@ import Foundation
 import Indexer
 import IndexStore
 import Logger
+import Shared
 import SystemPackage
 
 public protocol ProjectDriver {
@@ -9,6 +10,15 @@ public protocol ProjectDriver {
     func plan(logger: ContextualLogger) throws -> IndexPlan
     /// What `build` would run, for `--print-commands`, without building.
     func buildPlan() throws -> BuildPlan
+    /// The commands that compile the project again with the build commands and arguments of the scan, each variant
+    /// with `every_variant`, without index store, and the tests only with `buildTests`, to check that fixes leave it
+    /// building.
+    func verificationBuildCommands(buildTests: Bool) throws -> [[String]]
+    /// Runs `verificationBuildCommands`; a failure throws `verificationBuildFailed` with the end of the build log.
+    func verifyBuild(buildTests: Bool) throws
+    /// The Swift source files of each module of the project's own targets, not those of its dependencies; empty when
+    /// unknown.
+    func projectModuleSources() throws -> [String: [FilePath]]
 }
 
 /// The commands a scan would run to build the project, and the index stores it would then read.
@@ -33,6 +43,18 @@ public extension ProjectDriver {
 
     func plan(logger _: ContextualLogger) throws -> IndexPlan {
         IndexPlan(sourceFiles: [:])
+    }
+
+    func verificationBuildCommands(buildTests _: Bool) throws -> [[String]] {
+        throw PeripheryError.verificationBuildUnsupported(project: String(describing: type(of: self)))
+    }
+
+    func verifyBuild(buildTests _: Bool) throws {
+        throw PeripheryError.verificationBuildUnsupported(project: String(describing: type(of: self)))
+    }
+
+    func projectModuleSources() throws -> [String: [FilePath]] {
+        [:]
     }
 }
 

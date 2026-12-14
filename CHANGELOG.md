@@ -1,3 +1,17 @@
+## 3.34.0 (2026-12-14)
+
+3.34.0 brings two 4.0 previews, both opt-in: `outskirts fix --kind imports` removes unused imports, and `--preview 4.0` tries the planned 4.0 defaults in one run. Without them, results and behavior are unchanged. See "Unused imports (4.0 preview)" in the fix guide and "Try all of 4.0 at once" in "Migrating to 4.0", and please report what you find.
+
+##### Enhancements
+
+- `outskirts fix --kind imports` (4.0 preview) removes the `import` lines that the scan reports as unused; `--kind keys`, the String Catalog keys, stays the default, and `--kind keys,imports` does both. It requires an `every_variant` scan with a build (no `--skip-build`, `--index-store-path` or `--allow-dirty`), and files tracked by git without uncommitted changes. It leaves in place, and lists in the summary, the imports it cannot remove safely: files with `#if`, the last import of a module in a target, imports with a comment directly above, submodule imports, generated files, attributes other than `@testable`, system modules and several imports on one line. Xcode projects are not fixed during the preview.
+- With `--apply`, the removal is checked by a verification build of every variant, tests compiled: if it fails, every file is restored to its original bytes, and the end of the build log and the files the compiler reported are shown, with a hint to use `retain_unused_imported_modules` or `--include` (status 1, or 3 with `--exit-codes v2`). On Ctrl-C, termination or hang-up, the files are restored too, and a line on stderr says so.
+- `--preview 4.0` (`preview: "4.0"` in the configuration file, format 1 or 2) gives the settings you leave out their planned 4.0 defaults: `every_variant` (Debug only), exit codes v2, and baseline format 3 for a baseline that is written. A setting you give keeps its value, and `outskirts config print` shows the values the preview resolves. It applies to `scan`, `fix`, `config check` and `baseline migrate`. Under the preview, `--no-color` and `external_encodable_protocols` are usage errors, and an Xcode project that gives `disable_platform_conditional_retention: false` gets one warning to scan with `every_variant` instead.
+
+##### Bug Fixes
+
+- outskirts no longer runs a `core.fsmonitor` command configured by the repository it analyzes: every git call disables `core.fsmonitor` and the untracked cache.
+
 ## 3.33.0 (2026-12-08)
 
 3.33.0 brings configuration format 2, a preview of the 4.0 configuration: opt-in with `version: 2`, while files without `version` (`.outskirts.yml` and `.periphery.yml`) are read exactly as before. See "Format 2 (4.0 preview)" in the configuration guide, and please report what you find.

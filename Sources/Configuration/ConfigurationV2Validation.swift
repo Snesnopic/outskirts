@@ -72,7 +72,7 @@ enum ConfigurationV2Validation {
         let message: String
     }
 
-    private static let topLevelKeys = ["version", "extends", "overrides"] + ConfigurationV2.Section.allCases.map(\.rawValue)
+    private static let topLevelKeys = ["version", "extends", "overrides"] + ConfigurationKeyMapping.topLevelKeys + ConfigurationV2.Section.allCases.map(\.rawValue)
 
     private static func unknownKeys(in root: Node) -> [UnknownKey] {
         guard case let .mapping(mapping) = root else { return [] }

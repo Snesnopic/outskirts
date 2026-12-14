@@ -34,8 +34,12 @@ struct OutskirtsCommand: ParsableCommand {
 extension OutskirtsCommand {
     /// The exit status of a failure under `mode`. With `v2`, a failure that ArgumentParser ends with status 1 takes
     /// the status of its class; an error thrown by `validate()` reaches here wrapped by ArgumentParser, it is an
-    /// invalid configuration. Usage errors (64), signals (128 + n) and explicit `ExitCode`s are unchanged.
+    /// invalid configuration. Usage errors (64), signals (128 + n) and explicit `ExitCode`s are unchanged;
+    /// files that `fix` left modified exit with `ExitCodes.fixLeftFilesModifiedStatus` of the mode.
     static func exitStatus(for error: Error, mode: ExitCodes, duringParsing: Bool) -> Int32 {
+        if case PeripheryError.fixLeftFilesModified = error {
+            return mode.fixLeftFilesModifiedStatus
+        }
         let status = exitCode(for: error).rawValue
         guard mode == .v2, status == EXIT_FAILURE, !(error is ExitCode) else { return status }
 

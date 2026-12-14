@@ -75,11 +75,27 @@ enum ConfigurationMigration {
         "relative_results_base", "write_results", "baseline", "write_baseline",
     ]
 
-    /// A key of the format 2 with its value, and the v1 keys whose comments it takes.
+    /// A key of the format 2 with its value, and the v1 keys whose comments it takes. A key of a section has a `path`;
+    /// a key of the top level, beside `version`, has none.
     struct Entry {
-        let path: ConfigurationKeyMapping.Path
+        let path: ConfigurationKeyMapping.Path?
+        let key: String
         var value: Node
         var v1Keys: [String]
+
+        init(path: ConfigurationKeyMapping.Path, value: Node, v1Keys: [String]) {
+            self.path = path
+            key = path.key
+            self.value = value
+            self.v1Keys = v1Keys
+        }
+
+        init(topLevelKey: String, value: Node, v1Keys: [String]) {
+            path = nil
+            key = topLevelKey
+            self.value = value
+            self.v1Keys = v1Keys
+        }
     }
 
     /// The comments of a format 1 file: the header, those of each v1 key, and the footer.
@@ -160,6 +176,8 @@ enum ConfigurationMigration {
                     let state = isTrue != rule.v1KeyTurnsRuleOff ? "on" : "off"
                     entries.append(Entry(path: .init(.rules, rule.rawValue), value: Node(state), v1Keys: [key]))
                 }
+            case let .topLevel(name):
+                try entries.append(Entry(topLevelKey: name, value: node(of: setting, relocation: relocation), v1Keys: [key]))
             case let .notPorted(reason):
                 guard setting.hasNonDefaultValue else { continue }
 
@@ -174,11 +192,12 @@ enum ConfigurationMigration {
         return sortedBySection(entries)
     }
 
-    /// The entries in the order of the sections, keeping their order within a section.
+    /// The entries of the top level first, then in the order of the sections, keeping their order within a section.
     static func sortedBySection(_ entries: [Entry]) -> [Entry] {
         let sectionOrder = Dictionary(uniqueKeysWithValues: ConfigurationV2.Section.allCases.enumerated().map { ($1, $0) })
+        let order = { (entry: Entry) in entry.path.map { sectionOrder[$0.section] ?? 0 } ?? -1 }
         return entries.enumerated()
-            .sorted { (sectionOrder[$0.element.path.section] ?? 0, $0.offset) < (sectionOrder[$1.element.path.section] ?? 0, $1.offset) }
+            .sorted { (order($0.element), $0.offset) < (order($1.element), $1.offset) }
             .map(\.element)
     }
 
@@ -194,9 +213,10 @@ enum ConfigurationMigration {
         var section: ConfigurationV2.Section?
 
         for entry in entries {
-            if entry.path.section != section {
-                section = entry.path.section
-                lines += ["", "\(entry.path.section.rawValue):"]
+            let indentation = entry.path == nil ? "" : "  "
+            if let path = entry.path, path.section != section {
+                section = path.section
+                lines += ["", "\(path.section.rawValue):"]
             }
 
             let keys = entry.v1Keys.filter { placed.insert($0).inserted }
@@ -206,10 +226,10 @@ enum ConfigurationMigration {
                 inline = []
             }
 
-            lines += leading.map { $0.isEmpty ? "" : "  " + $0 }
-            var value = try Yams.serialize(node: .mapping(.init([(Node(entry.path.key), entry.value)])))
-                .split(separator: "\n", omittingEmptySubsequences: false).map { "  " + $0 }
-            while value.last == "  " {
+            lines += leading.map { $0.isEmpty ? "" : indentation + $0 }
+            var value = try Yams.serialize(node: .mapping(.init([(Node(entry.key), entry.value)])))
+                .split(separator: "\n", omittingEmptySubsequences: false).map { indentation + $0 }
+            while value.last == indentation {
                 value.removeLast()
             }
             if let comment = inline.first {

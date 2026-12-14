@@ -34,6 +34,18 @@ final class ExitCodesTest: XCTestCase {
         }
     }
 
+    func testUnrestoredFilesAreListedWithADistinctExitStatus() {
+        let error = PeripheryError.fixLeftFilesModified(reason: "Verifying the fixes failed.", paths: ["/p/A.swift", "/p/B.swift"])
+        let failureStatuses = Set(FailureClass.allCases.flatMap { [$0.exitStatus(for: .v1), $0.exitStatus(for: .v2)] })
+
+        XCTAssertEqual(OutskirtsCommand.exitStatus(for: error, mode: .v1, duringParsing: false), 1)
+        let status = OutskirtsCommand.exitStatus(for: error, mode: .v2, duringParsing: false)
+        XCTAssertEqual(status, 4)
+        XCTAssertFalse(failureStatuses.contains(status))
+        XCTAssertFalse([0, 64].contains(status) || status > 128)
+        XCTAssertTrue(error.description.contains("\n  /p/A.swift\n  /p/B.swift"), error.description)
+    }
+
     func testProjectFailuresKeepTheirMessages() {
         XCTAssertEqual(PeripheryError.unreadableBuildSettings(detail: nil).description,
                        "Cannot read the build settings printed by 'xcodebuild -showBuildSettings'.")
@@ -64,7 +76,9 @@ final class ExitCodesTest: XCTestCase {
         let v2 = try table(after: "### Exit codes v2", in: page)
 
         XCTAssertEqual(Set(v1.keys), Set([0, 1]).union(signals.keys))
-        XCTAssertEqual(Set(v2.keys), Set([0]).union(FailureClass.allCases.map { $0.exitStatus(for: .v2) }).union(signals.keys))
+        XCTAssertEqual(Set(v2.keys), Set([0, ExitCodes.v2.fixLeftFilesModifiedStatus]).union(FailureClass.allCases.map { $0.exitStatus(for: .v2) }).union(signals.keys))
+        XCTAssertEqual(ExitCodes.v1.fixLeftFilesModifiedStatus, 1)
+        XCTAssertTrue(v2[ExitCodes.v2.fixLeftFilesModifiedStatus]?.contains("`outskirts fix --apply`") == true)
         for (status, signal) in signals {
             XCTAssertEqual(v1[status], v2[status], "\(status)")
             XCTAssertTrue(v2[status]?.contains(signal) == true, "\(status)")

@@ -30,7 +30,7 @@ public enum Git {
     static func run(_ arguments: [String], in directory: FilePath, store: ShellProcessStore) throws -> String {
         let result = try store.run(
             "/usr/bin/env",
-            ["git", "--no-optional-locks", "-C", directory.string] + arguments,
+            ["git", "--no-optional-locks"] + repositoryCommandOverrides + ["-C", directory.string] + arguments,
             environment: environment(from: ProcessInfo.processInfo.environment)
         )
         let data = result.standardOutput
@@ -142,6 +142,10 @@ public enum Git {
 
     /// What git prints, in the C locale, when no parent of the directory is a working tree.
     private static let notARepositoryMessage = "not a git repository (or any"
+
+    /// Settings of the scanned repository that would make git run a command of its choosing (`core.fsmonitor`) or
+    /// trust a cache that command maintains (`core.untrackedCache`): outskirts reads repositories it does not own.
+    private static let repositoryCommandOverrides = ["-c", "core.fsmonitor=false", "-c", "core.untrackedCache=false"]
 
     private static let repositoryVariables: Set<String> = [
         "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_COMMON_DIR", "GIT_CONFIG", "GIT_CONFIG_COUNT", "GIT_CONFIG_PARAMETERS", "GIT_DIR",

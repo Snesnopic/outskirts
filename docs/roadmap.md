@@ -12,6 +12,7 @@ Issues carry a priority label, from `P1` (first) to `P3`.
 
 Recent releases, newest first:
 
+- **3.34.0** (2026-12-14): unused imports removed by `fix --kind imports`, checked by a verification build, and `--preview 4.0` to try the planned 4.0 defaults, both as 4.0 previews; outskirts no longer runs the `core.fsmonitor` command of an analyzed repository.
 - **3.33.0** (2026-12-08): configuration format 2 as a 4.0 preview (`version: 2`, strict validation, `extends`, `overrides`), `config migrate` and `config print`; Metal functions called through a `ShaderLibrary` value kept; unused imports of modules partly left out by `index_exclude` no longer reported.
 - **3.32.0** (2026-12-02): notice release for 4.0: deprecation warnings, a notice on single-build Xcode scans, update notices bounded to the installed major, and the [migrating to 4.0](migrating-to-4.0.md) guide.
 - **3.31.0** (2026-12-01): stable result ids and the `json-v2` format; version 3 baselines and `baseline migrate`; test-only code of local Swift packages in Xcode projects; `scan --print-commands`; `config check --check-project`; `fix` accepts `every_variant` scans.
@@ -54,9 +55,10 @@ Recent releases, newest first:
 
 In order, each one opt-in (planned, and may change):
 
-- **Act on results**: `fix` covers unused String Catalog keys since 3.23.0; unused imports and redundant `public` follow once every variant is scanned.
+- **Act on results**: `fix` covers unused String Catalog keys since 3.23.0; removing unused imports is available as a preview, see [Unused imports (4.0 preview)](fix.md#unused-imports-40-preview), and may change; redundant `public` follows once every variant is scanned.
 - **Every variant**: available as a preview since 3.28.0, see [Every variant (4.0 preview)](troubleshooting.md#every-variant-40-preview). It scans the union of platform and configuration variants as an opt-in, the prerequisite for removing unused imports and declarations with `fix`.
 - **New formats, opt-in in 3.x**: after exit codes v2 (`--exit-codes v2`, since 3.30.0), a distinct `json-v2` format with relative paths, baseline v3 with a `baseline migrate` command, and configuration v2. The migration of baselines is planned for a 3.x release before 4.0.
+- **Trying 4.0 at once**: `--preview 4.0` turns on every variant, exit codes v2 and baseline v3 for the settings you do not give, and refuses the options removed in 4.0; planned for the next release, see [Migrating to 4.0](migrating-to-4.0.md#try-all-of-40-at-once).
 - **Notice release**: one last 3.x minor planned to carry deprecation warnings (shown even with `--quiet`) and a call for feedback on `every_variant`.
 - Opt-in analysis of enum cases only matched in patterns and never constructed.
 - Prebuilt binaries beyond macOS 27.

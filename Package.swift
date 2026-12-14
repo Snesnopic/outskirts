@@ -86,6 +86,8 @@ var targets: [PackageDescription.Target] = [
             .target(name: "Extensions"),
             .target(name: "PeripheryKit"),
             .target(name: "Shared"),
+            .product(name: "SwiftSyntax", package: "swift-syntax"),
+            .product(name: "SwiftParser", package: "swift-syntax"),
             .product(name: "SystemPackage", package: "swift-system"),
         ],
         swiftSettings: swift6

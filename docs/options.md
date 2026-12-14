@@ -18,7 +18,7 @@ This page is generated from [`outskirts.schema.json`](https://github.com/tiny-ea
 
 Guided setup: detects the project type, asks a few questions, then prints and runs the full scan command. Run it at the project root.
 
-See [Configuration: Command line and file](configuration.md#command-line-and-file), [Fixing unused String Catalog keys: Options](fix.md#options), [Fixing unused String Catalog keys: Exit status](fix.md#exit-status).
+See [Configuration: Command line and file](configuration.md#command-line-and-file), [Fixing unused keys and imports: Options](fix.md#options), [Fixing unused keys and imports: Exit status](fix.md#exit-status).
 
 ### `--project-root`
 
@@ -78,7 +78,7 @@ Path to the .xcodeproj or .xcworkspace.
 
 Key `project` · string · default none.
 
-See [Fixing unused String Catalog keys: What it does](fix.md#what-it-does).
+See [Fixing unused keys and imports: What it does](fix.md#what-it-does).
 
 ### `--schemes`
 
@@ -86,7 +86,7 @@ Schemes to build; every target they build is scanned.
 
 Key `schemes` · list of strings · default empty.
 
-See [Getting started: How a scan works](getting-started.md#how-a-scan-works), [Fixing unused String Catalog keys: What it does](fix.md#what-it-does), [Fixing unused String Catalog keys: Partial scans](fix.md#partial-scans), [Troubleshooting: A declaration used only by a target that was not built](troubleshooting.md#a-declaration-used-only-by-a-target-that-was-not-built).
+See [Getting started: How a scan works](getting-started.md#how-a-scan-works), [Fixing unused keys and imports: What it does](fix.md#what-it-does), [Fixing unused keys and imports: Partial scans](fix.md#partial-scans), [Troubleshooting: A declaration used only by a target that was not built](troubleshooting.md#a-declaration-used-only-by-a-target-that-was-not-built).
 
 ### `-- <args>`
 
@@ -134,7 +134,7 @@ Index store paths, relative to the project root; implies skip_build.
 
 Key `index_store_path` · list of strings · default empty.
 
-See [Getting started: Swift packages](getting-started.md#swift-packages), [Getting started: Xcode projects](getting-started.md#xcode-projects), [Configuration: Paths](configuration.md#paths), [Continuous integration: Reusing the build](ci.md#reusing-the-build).
+See [Getting started: Swift packages](getting-started.md#swift-packages), [Getting started: Xcode projects](getting-started.md#xcode-projects), [Migrating to 4.0: Try all of 4.0 at once](migrating-to-4.0.md#try-all-of-40-at-once), [Configuration: Paths](configuration.md#paths).
 
 ### `--derived-data-path`
 
@@ -144,7 +144,7 @@ DerivedData directories (as passed to xcodebuild -derivedDataPath), relative to 
 
 Key `derived_data_path` · list of strings · default empty.
 
-See [Troubleshooting: Results in the wrong place or false positives in one file](troubleshooting.md#results-in-the-wrong-place-or-false-positives-in-one-file), [Troubleshooting: Every variant (4.0 preview)](troubleshooting.md#every-variant-40-preview).
+See [Fixing unused keys and imports: Unused imports (4.0 preview)](fix.md#unused-imports-40-preview), [Troubleshooting: Results in the wrong place or false positives in one file](troubleshooting.md#results-in-the-wrong-place-or-false-positives-in-one-file), [Troubleshooting: Every variant (4.0 preview)](troubleshooting.md#every-variant-40-preview).
 
 ### `--strict-index`
 
@@ -174,7 +174,7 @@ Since 3.28.0.
 
 Key `every_variant` · flag, `--no-every-variant` to switch off · default `false`.
 
-See [Migrating to 4.0: Every variant by default](migrating-to-4.0.md#every-variant-by-default), [Troubleshooting: Every variant (4.0 preview)](troubleshooting.md#every-variant-40-preview), [Roadmap: Published](roadmap.md#published), [Migrating to 4.0: What to do now on 3.x](migrating-to-4.0.md#what-to-do-now-on-3x).
+See [Migrating to 4.0: Every variant by default](migrating-to-4.0.md#every-variant-by-default), [Fixing unused keys and imports: Unused imports (4.0 preview)](fix.md#unused-imports-40-preview), [Troubleshooting: Every variant (4.0 preview)](troubleshooting.md#every-variant-40-preview), [Roadmap: Published](roadmap.md#published).
 
 ### `--variant-platforms`
 
@@ -266,7 +266,7 @@ Targets to exclude from indexing, by target or module name. A name that matches 
 
 Key `exclude_targets` · list of strings · default empty.
 
-See [Excluding files: Excluding indexed files](excluding-files.md#excluding-indexed-files), [Configuration: Validation](configuration.md#validation), [Configuration: Checking a configuration file](configuration.md#checking-a-configuration-file), [Fixing unused String Catalog keys: Partial scans](fix.md#partial-scans).
+See [Excluding files: Excluding indexed files](excluding-files.md#excluding-indexed-files), [Configuration: Validation](configuration.md#validation), [Configuration: Checking a configuration file](configuration.md#checking-a-configuration-file), [Fixing unused keys and imports: Partial scans](fix.md#partial-scans).
 
 ### `--exclude-tests`
 
@@ -398,7 +398,7 @@ Turn off the analysis of unused imports.
 
 Key `disable_unused_import_analysis` · flag, `--no-disable-unused-import-analysis` to switch off · default `false`.
 
-See [Analysis: Unused imports](analysis.md#unused-imports), [Analysis: Mixed Swift and Objective-C targets](analysis.md#mixed-swift-and-objective-c-targets), [Configuration: Rules](configuration.md#rules).
+See [Analysis: Unused imports](analysis.md#unused-imports), [Analysis: Mixed Swift and Objective-C targets](analysis.md#mixed-swift-and-objective-c-targets), [Configuration: Rules](configuration.md#rules), [Fixing unused keys and imports: Unused imports (4.0 preview)](fix.md#unused-imports-40-preview).
 
 ### `--enable-unused-system-imports`
 
@@ -422,7 +422,7 @@ Do not retain declarations unavailable on a platform or referenced from platform
 
 Key `disable_platform_conditional_retention` · flag, `--no-disable-platform-conditional-retention` to switch off · default `true`.
 
-See [Framework conventions and retention: Platform conditionals](framework-conventions.md#platform-conditionals), [Troubleshooting: Scanning several platforms or configurations](troubleshooting.md#scanning-several-platforms-or-configurations), [Migrating to 4.0: Every variant by default](migrating-to-4.0.md#every-variant-by-default), [Migrating to 4.0: What to do now on 3.x](migrating-to-4.0.md#what-to-do-now-on-3x).
+See [Framework conventions and retention: Platform conditionals](framework-conventions.md#platform-conditionals), [Troubleshooting: Scanning several platforms or configurations](troubleshooting.md#scanning-several-platforms-or-configurations), [Migrating to 4.0: Try all of 4.0 at once](migrating-to-4.0.md#try-all-of-40-at-once), [Migrating to 4.0: Every variant by default](migrating-to-4.0.md#every-variant-by-default).
 
 ### `--detect-unused-asset-catalog-colors`
 
@@ -456,7 +456,7 @@ Turn off the analysis of unused String Catalog (xcstrings) keys.
 
 Key `disable_unused_localized_string_analysis` · flag, `--no-disable-unused-localized-string-analysis` to switch off · default `false`.
 
-See [Analysis: Unused localized strings](analysis.md#unused-localized-strings), [Fixing unused String Catalog keys: Options](fix.md#options).
+See [Analysis: Unused localized strings](analysis.md#unused-localized-strings), [Fixing unused keys and imports: Options](fix.md#options).
 
 ### `--localized-string-catalog-exclude`
 
@@ -464,7 +464,7 @@ String Catalog globs left out of the localized strings analysis.
 
 Key `localized_string_catalog_exclude` · list of strings · default `**/InfoPlist.xcstrings`, `**/AppShortcuts.xcstrings`.
 
-See [Analysis: Excluding catalogues](analysis.md#excluding-catalogues), [Excluding files: String Catalogs](excluding-files.md#string-catalogs), [Analysis: Literal matching](analysis.md#literal-matching), [Fixing unused String Catalog keys: Baselines, exclusions and comments](fix.md#baselines-exclusions-and-comments).
+See [Analysis: Excluding catalogues](analysis.md#excluding-catalogues), [Excluding files: String Catalogs](excluding-files.md#string-catalogs), [Analysis: Literal matching](analysis.md#literal-matching), [Fixing unused keys and imports: Baselines, exclusions and comments](fix.md#baselines-exclusions-and-comments).
 
 ### `--localized-string-key-patterns`
 
@@ -488,7 +488,7 @@ Retain every key that a localized string key built at runtime without a literal 
 
 Key `retain_runtime_localized_keys` · flag, `--no-retain-runtime-localized-keys` to switch off · default `false`.
 
-See [Analysis: Keys built at runtime](analysis.md#keys-built-at-runtime), [Fixing unused String Catalog keys: Keys built at runtime](fix.md#keys-built-at-runtime).
+See [Analysis: Keys built at runtime](analysis.md#keys-built-at-runtime), [Fixing unused keys and imports: Keys built at runtime](fix.md#keys-built-at-runtime).
 
 ## Retention
 
@@ -588,7 +588,7 @@ Names of imported modules to retain even when unused.
 
 Key `retain_unused_imported_modules` · list of strings · default empty.
 
-See [Analysis: Unused imports](analysis.md#unused-imports), [Analysis: System framework imports](analysis.md#system-framework-imports).
+See [Analysis: Unused imports](analysis.md#unused-imports), [Analysis: System framework imports](analysis.md#system-framework-imports), [Fixing unused keys and imports: Verification build](fix.md#verification-build).
 
 ### `--external-encodable-protocols`
 
@@ -596,7 +596,7 @@ Deprecated, removed in 4.0: use external_codable_protocols, which has the same e
 
 Key `external_encodable_protocols` · list of strings · default empty.
 
-See [Framework conventions and retention: Codable](framework-conventions.md#codable), [Migrating to 4.0: Removals](migrating-to-4.0.md#removals), [Migrating to 4.0: What to do now on 3.x](migrating-to-4.0.md#what-to-do-now-on-3x), [Configuration: Migrating a file to the format 2](configuration.md#migrating-a-file-to-the-format-2).
+See [Framework conventions and retention: Codable](framework-conventions.md#codable), [Migrating to 4.0: Try all of 4.0 at once](migrating-to-4.0.md#try-all-of-40-at-once), [Migrating to 4.0: Removals](migrating-to-4.0.md#removals), [Migrating to 4.0: What to do now on 3.x](migrating-to-4.0.md#what-to-do-now-on-3x).
 
 ### `--external-codable-protocols`
 
@@ -710,7 +710,7 @@ Print only the results, and the configuration file warnings on stderr.
 
 Key `quiet` · flag, `--no-quiet` to switch off · default `false`.
 
-See [Getting started: Results and messages](getting-started.md#results-and-messages), [Migrating to 4.0](migrating-to-4.0.md), [Configuration: Migrating a file to the format 2](configuration.md#migrating-a-file-to-the-format-2), [Output formats: Writing to a file](output-formats.md#writing-to-a-file).
+See [Getting started: Results and messages](getting-started.md#results-and-messages), [Migrating to 4.0](migrating-to-4.0.md), [Migrating to 4.0: Try all of 4.0 at once](migrating-to-4.0.md#try-all-of-40-at-once), [Configuration: Migrating a file to the format 2](configuration.md#migrating-a-file-to-the-format-2).
 
 ### `--verbose`
 
@@ -744,7 +744,7 @@ Exit status contract: v1 exits with status 1 on any failure; v2 exits with 1 for
 
 Key `exit_codes` · one of `v1`, `v2` · default `v1`.
 
-See [Getting started: Commands](getting-started.md#commands), [Getting started: Exit status](getting-started.md#exit-status), [Migrating to 4.0: Exit codes v2 by default](migrating-to-4.0.md#exit-codes-v2-by-default), [Migrating to 4.0: What to do now on 3.x](migrating-to-4.0.md#what-to-do-now-on-3x).
+See [Getting started: Commands](getting-started.md#commands), [Getting started: Exit status](getting-started.md#exit-status), [Migrating to 4.0: Try all of 4.0 at once](migrating-to-4.0.md#try-all-of-40-at-once), [Migrating to 4.0: Exit codes v2 by default](migrating-to-4.0.md#exit-codes-v2-by-default).
 
 ### `--disable-update-check`
 
@@ -753,6 +753,16 @@ Do not check for a new version.
 Key `disable_update_check` · flag, `--no-disable-update-check` to switch off · default `false`.
 
 See [Continuous integration: Reusing the build](ci.md#reusing-the-build), [FAQ: Does it send data anywhere?](faq.md#does-it-send-data-anywhere).
+
+### `--preview`
+
+Since 3.34.0.
+
+Turn on the 4.0 preview: the settings left out take their 4.0 defaults (every_variant true, exit_codes v2, baseline_format 3) and the options removed in 4.0 are errors. Only '4.0'.
+
+Key `preview` · one of `4.0` · default none.
+
+See [Getting started: Exit status](getting-started.md#exit-status), [Migrating to 4.0: Try all of 4.0 at once](migrating-to-4.0.md#try-all-of-40-at-once), [Configuration: The 4.0 preview switch](configuration.md#the-40-preview-switch), [Troubleshooting: Every variant (4.0 preview)](troubleshooting.md#every-variant-40-preview).
 
 ## Baselines
 
@@ -800,7 +810,11 @@ See [Baselines: Options](baselines.md#options), [Baselines: Version 3 and baseli
 
 ## The fix command
 
-`outskirts fix` takes every option of `scan`, plus the options below, and removes the unused String Catalog keys the scan reports. See [Fixing unused String Catalog keys](fix.md).
+`outskirts fix` takes every option of `scan`, plus the options below, and removes the unused String Catalog keys, or with `--kind imports` the unused imports, that the scan reports. See [Fixing unused keys and imports](fix.md).
+
+### `--kind`
+
+What to remove: `keys` (String Catalog keys, the default) or `imports` (unused imports, a 4.0 preview, requires `--every-variant`); repeat the option or separate the values with commas. `declarations` is reserved and refused.
 
 ### `--apply`
 
@@ -808,15 +822,15 @@ Write the changes, to every catalog or to none, instead of printing a unified di
 
 ### `--include`
 
-Only fix the String Catalogs that match the glob; repeat to give several. Since 3.23.0.
+Only fix the String Catalogs, and with `--kind imports` the Swift files, that match the glob; repeat to give several. Since 3.23.0.
 
 ### `--allow-dirty`
 
-Also fix catalogs that have uncommitted changes, or that are not in a git repository. Since 3.23.0.
+Also fix catalogs that have uncommitted changes, or that are not in a git repository. Refused for imports. Since 3.23.0.
 
 ### `--allow-partial-scan`
 
-Fix after a scan that leaves code out: an Xcode project (only the listed schemes are built, in the Debug configuration), `index_exclude`, `exclude_tests` or `exclude_targets`. A key used only by the code left out is removed. Since 3.23.0.
+Fix after a scan that leaves code out: an Xcode project (only the listed schemes are built, in the Debug configuration), `index_exclude`, `exclude_tests` or `exclude_targets`. It concerns keys only: with `--kind imports`, `index_exclude`, `exclude_tests` and `exclude_targets` need no flag, and an Xcode project is refused. A key used only by the code left out is removed. Since 3.23.0.
 
 ### `--allow-runtime-keys`
 

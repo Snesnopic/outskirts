@@ -161,7 +161,6 @@ final class BuildVariantTest: XCTestCase {
         XCTAssertEqual(try xcodeVariants(configuration).variants, [])
         XCTAssertEqual(try BuildVariantResolver(configuration: configuration).swiftPackageVariants().variants, [])
         XCTAssertNoThrow(try BuildVariantResolver(configuration: configuration).validate())
-        XCTAssertEqual(BuildVariantResolver(configuration: configuration).prebuiltIndexSettings, [])
     }
 
     func testVariantsAreThePlatformsTimesTheConfigurations() throws {
@@ -524,14 +523,5 @@ final class BuildVariantTest: XCTestCase {
 
         assertUsageError(try empty.validate(), containing: "empty set")
         assertUsageError(try invalid.validate(), containing: "'BETA=1'")
-    }
-
-    func testPrebuiltIndexSettingsAreExposed() {
-        let resolver = BuildVariantResolver(configuration: configuration {
-            $0.indexStorePath = ["/tmp/store"]
-            $0.skipBuild = true
-        })
-
-        XCTAssertEqual(resolver.prebuiltIndexSettings, ["index_store_path", "skip_build"])
     }
 }

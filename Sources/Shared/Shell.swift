@@ -40,7 +40,7 @@ public final class ShellImpl: Shell {
     /// `sigintHandler` runs when `SIGINT`, `SIGTERM`, `SIGHUP` or `SIGQUIT` is received, before the running processes
     /// are stopped with the same signal: they run in sessions of their own, out of reach of the terminal. The program
     /// then exits with the conventional status of the signal, 128 plus its number: 130 for `SIGINT`, 143 for `SIGTERM`,
-    /// 129 for `SIGHUP`, 131 for `SIGQUIT`. A `SIGHUP` or `SIGQUIT` ignored at launch, as under `nohup`, stays ignored.
+    /// 129 for `SIGHUP`, 131 for `SIGQUIT`, unless the installed `InterruptionCleanup` gives another. A `SIGHUP` or `SIGQUIT` ignored at launch, as under `nohup`, stays ignored.
     public required init(logger: Logger, sigintHandler: @escaping @Sendable () -> Void = {}) {
         self.logger = logger.contextualized(with: "shell")
         store = .shared
@@ -53,7 +53,7 @@ public final class ShellImpl: Shell {
             source.setEventHandler {
                 sigintHandler()
                 store.stopRunning(signal: signalNumber)
-                exit(128 + signalNumber)
+                exit(InterruptionCleanup.shared.run(signal: signalNumber) ?? 128 + signalNumber)
             }
             source.resume()
             return source

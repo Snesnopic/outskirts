@@ -1,4 +1,5 @@
 #if os(macOS)
+    import Configuration
     @testable import ProjectDrivers
     import XCTest
 
@@ -8,6 +9,19 @@
             let notice = XcodeProjectDriver.singleBuildNotice(sdks: ["iphoneos", "iphonesimulator", "macosx"])
 
             XCTAssertEqual(notice, "outskirts 4.0 will build each platform of this project (Debug) by default instead of a single build; pass '--no-every-variant' to keep the single build.")
+        }
+
+        func testSingleBuildNoticeNotPrintedWhenEveryVariantIsSetWithoutBeingGiven() {
+            let configuration = Configuration()
+            XCTAssertTrue(XcodeProjectDriver.announcesSingleBuild(configuration))
+
+            configuration.everyVariant = true
+            XCTAssertFalse(configuration.$everyVariant.isGiven)
+            XCTAssertFalse(XcodeProjectDriver.announcesSingleBuild(configuration))
+
+            let given = Configuration()
+            given.apply(\.$everyVariant, false)
+            XCTAssertFalse(XcodeProjectDriver.announcesSingleBuild(given))
         }
 
         func testSinglePlatformWithItsSimulatorIsNotAnnounced() {

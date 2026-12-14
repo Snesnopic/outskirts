@@ -16,6 +16,16 @@ public enum ExitCodes: String, CaseIterable, Equatable, Sendable {
     }
 
     private static let selection = Mutex<ExitCodes>(.default)
+
+    /// The status of a `fix --apply` that leaves files holding their fixes, because they could not be restored after a
+    /// failed write, a failed verification or an interruption: 1 with `v1`, like any failure; with `v2`, 4, distinct
+    /// from every failure class.
+    public var fixLeftFilesModifiedStatus: Int32 {
+        switch self {
+        case .v1: EXIT_FAILURE
+        case .v2: 4
+        }
+    }
 }
 
 /// The class of a failure, which gives its exit status under each contract.

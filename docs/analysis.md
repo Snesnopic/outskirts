@@ -681,7 +681,7 @@ Text("welcome.title")
 Text("welcome.subtitle")
 ```
 
-[`outskirts fix`](fix.md) removes the unused keys from the catalogues for you, see [Fixing unused String Catalog keys](fix.md).
+[`outskirts fix`](fix.md) removes the unused keys from the catalogues for you, see [Fixing unused keys and imports](fix.md).
 
 ### How a key is found
 

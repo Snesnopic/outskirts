@@ -17,7 +17,11 @@ public extension Configuration {
     /// globs added to the built-in ones, as the format 2 reads it. With `all`, a setting without a value is left out,
     /// and the rules that are always checked are listed `on`. The JSON is the same document, keys sorted, with the
     /// section and key names of the format 2. `notShown` lists the settings in effect that the format 2 does not take.
+    ///
+    /// With `preview`, the settings left out show the values the preview gives them (`PreviewDefaults`), for the kind of
+    /// project the scan finds; the configuration keeps them.
     func printedV2(all: Bool, format: ConfigurationPrintFormat) throws -> (output: String, notShown: [String]) {
+        PreviewDefaults.apply(to: self, projectKind: PreviewDefaults.projectKind(of: self))
         var notShown: [String] = []
         let root = FilePath.current.lexicallyNormalized()
         var entries = try ConfigurationMigration.entries(

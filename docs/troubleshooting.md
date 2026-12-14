@@ -108,6 +108,10 @@ Each variant gets its own DerivedData or scratch path, so the build time and dis
 
 Code under an `#if` that no variant compiles is still reported: add the variant that compiles it. With [`--index-store-path`](options.md#--index-store-path) or [`--derived-data-path`](options.md#--derived-data-path), `every_variant` is ignored and the given stores are scanned as they are.
 
+`--preview 4.0` turns `every_variant` on, with Debug only, along with the other planned 4.0 defaults, and silences the preview notice; see [Migrating to 4.0](migrating-to-4.0.md#try-all-of-40-at-once).
+
+An every-variant scan is also what lets `outskirts fix --kind imports` remove unused imports, see [Fixing unused keys and imports: Unused imports (4.0 preview)](fix.md#unused-imports-40-preview).
+
 ### Xcode projects in 4.0
 
 Since 3.32.0, outskirts warns about two changes that 4.0 brings to Xcode projects, even with `--quiet`:

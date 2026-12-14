@@ -269,6 +269,10 @@ public final class Configuration {
     @Setting(key: "detect_unused_metal_functions", defaultValue: false)
     public var detectUnusedMetalFunctions: Bool
 
+    /// The preview turned on (`--preview 4.0`), nil without one; see `PreviewDefaults`.
+    @Setting(key: "preview", defaultValue: nil, kind: .enumeration(PreviewVersion.allCases.map(\.rawValue)), convert: SettingConverter.previewVersion)
+    public var preview: PreviewVersion?
+
     // Non user facing.
     public var guidedSetup: Bool = false
     public var projectRoot: FilePath = .init()
@@ -357,6 +361,6 @@ public final class Configuration {
         $retainHashableProperties, $baseline, $writeBaseline, $pruneBaseline, $strictBaseline, $baselineFormat,
         $writeResults, $skipStdoutResults, $genericProjectConfig,
         $retainSynthesizedUses, $retainAttributes, $detectUnusedAssetCatalogColors, $detectUnusedAssetCatalogImages,
-        $detectUnusedMetalFunctions,
+        $detectUnusedMetalFunctions, $preview,
     ]
 }

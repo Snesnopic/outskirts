@@ -58,6 +58,9 @@ enum ScanPreflight {
     static func deprecationWarnings(of configuration: Configuration, projectKind: ProjectKind) -> [String] {
         guard case .xcode = projectKind, configuration.$disablePlatformConditionalRetention.isGiven else { return [] }
 
+        // The 4.0 preview's own warning replaces this one.
+        guard PreviewDefaults.platformRetentionWarning(for: configuration, projectKind: projectKind) == nil else { return [] }
+
         return ["'disable_platform_conditional_retention' ('--disable-platform-conditional-retention') has no effect on Xcode projects from outskirts 4.0, which scans each platform instead; it stays for Swift packages."]
     }
 

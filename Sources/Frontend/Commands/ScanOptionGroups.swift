@@ -302,4 +302,9 @@ struct MiscellaneousOptions: ParsableArguments {
 
     @Flag(name: .customLong("no-color"), help: .hidden)
     var noColor: Bool = false
+
+    @Option(help: "Turn on the preview of a coming version, only '4.0': the settings left out take their 4.0 defaults (every variant built, '--exit-codes v2', '--baseline-format 3') and the options removed in 4.0 are errors")
+    var preview: PreviewVersion?
 }
+
+extension PreviewVersion: ArgumentParser.ExpressibleByArgument {}

@@ -170,7 +170,12 @@ final class ConfigurationV2ApplyTest: XCTestCase {
         case .string, .path:
             return "RoundTrip/value"
         case let .enumeration(values):
-            guard case let .string(value) = setting.defaultJSONValue, let other = values.first(where: { $0 != value }) else {
+            let value: String? = if case let .string(value) = setting.defaultJSONValue {
+                value
+            } else {
+                nil
+            }
+            guard let other = values.first(where: { $0 != value }) else {
                 throw Failure("'\(setting.key)' has no other value")
             }
 
@@ -204,6 +209,8 @@ final class ConfigurationV2ApplyTest: XCTestCase {
             guard let bool = value as? Bool else { throw Failure("rules need a boolean, got \(value)") }
 
             return ["rules": Dictionary(uniqueKeysWithValues: rules.map { ($0.rawValue, bool != $0.v1KeyTurnsRuleOff ? "on" : "off") })]
+        case let .topLevel(key):
+            return [key: value]
         case .notPorted:
             throw Failure("not ported")
         }

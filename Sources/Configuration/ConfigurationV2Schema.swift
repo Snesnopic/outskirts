@@ -20,6 +20,7 @@ public extension Configuration {
             ("additionalProperties", .bool(false)),
             ("properties", .object([
                 ("version", .object([("description", .string("Format of the configuration file.")), ("const", .int(2))])),
+            ] + topLevelProperties() + [
                 ("extends", Self.extendsSchema),
                 ("overrides", Self.overridesSchema),
             ] + sections)),
@@ -54,6 +55,16 @@ public extension Configuration {
         "retain.platform_conditional": "Retain declarations unavailable on a platform or referenced from platform conditional compilation blocks.",
         "report.update_check": "Check for a new version.",
     ]
+
+    /// The keys of the top level beside `version`, typed and described from their format 1 key.
+    private func topLevelProperties() -> [(String, JSONValue)] {
+        ConfigurationKeyMapping.topLevelKeys.compactMap { key in
+            guard let setting = settings.first(where: { $0.key == key }) else { return nil }
+
+            let description = (Self.settingDescriptions[key] ?? "") + " Format 1: '\(key)'."
+            return (key, .object([("description", .string(description))] + Self.v2TypeMembers(of: setting.kind)))
+        }
+    }
 
     private func schema(of section: ConfigurationV2.Section) -> JSONValue {
         let properties = section.modelKeys.map { key in

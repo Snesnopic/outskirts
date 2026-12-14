@@ -105,12 +105,19 @@ extension Configuration {
                 } else {
                     assignment = values.first.map { ($0, paths.joined(separator: ", ")) }
                 }
+            case let .topLevel(name):
+                assignment = model.v1Value(ofTopLevelKey: name).map { ($0, name) }
             case .notPorted:
                 assignment = nil
             }
 
             if let assignment, let message = setting(withKey: key).assign(assignment.value, reportedKey: assignment.reportedKey) {
-                problems.append((destination.slots.first?.path.description, message))
+                let path: String? = if case let .topLevel(name) = destination {
+                    name
+                } else {
+                    destination.slots.first?.path.description
+                }
+                problems.append((path, message))
             }
         }
 

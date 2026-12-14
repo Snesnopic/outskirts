@@ -127,6 +127,24 @@ enum SettingConverter {
         }
     }
 
+    /// One of the preview versions, as a string or as the number YAML reads from an unquoted `4.0`.
+    static let previewVersion: Conversion<PreviewVersion?> = { value throws(SettingValueError) in
+        let allowed = PreviewVersion.allCases.map(\.rawValue)
+        let string: String
+        if let value = value as? String {
+            string = value
+        } else if !(value is Bool), let number = value as? Double {
+            string = String(number)
+        } else {
+            throw .wrongType(expected: "one of \(allowed.joined(separator: ", "))")
+        }
+        guard let version = PreviewVersion(rawValue: string) else {
+            throw .invalidValue(received: string, allowed: allowed)
+        }
+
+        return SettingConversion(version)
+    }
+
     // MARK: - Private
 
     private static func strings(_ value: Any) throws(SettingValueError) -> [String] {

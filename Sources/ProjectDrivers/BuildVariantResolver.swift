@@ -26,18 +26,6 @@ struct BuildVariantResolver {
         self.configuration = configuration
     }
 
-    /// The settings, set along `every_variant`, that read the index of a build made elsewhere instead of building the
-    /// variants.
-    var prebuiltIndexSettings: [String] {
-        guard configuration.everyVariant else { return [] }
-
-        return [
-            configuration.indexStorePath.isEmpty ? nil : "index_store_path",
-            configuration.derivedDataPath.isEmpty ? nil : "derived_data_path",
-            configuration.skipBuild ? "skip_build" : nil,
-        ].compactMap(\.self)
-    }
-
     /// Throws a usage error for a setting that `every_variant` cannot honour.
     func validate() throws {
         guard configuration.everyVariant else { return }

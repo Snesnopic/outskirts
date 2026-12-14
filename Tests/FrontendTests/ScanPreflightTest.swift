@@ -1,6 +1,7 @@
 import Configuration
 @testable import Frontend
 import Logger
+import Shared
 import SystemPackage
 import XCTest
 
@@ -41,6 +42,20 @@ final class ScanPreflightTest: XCTestCase {
         configuration.relativeResultsBase = relativeTo.map { FilePath($0) }
         ScanPreflight.applyOutputFormatRequirements(to: configuration, logger: logger)
         return ScanPreflight.ignoredOptionWarnings(of: configuration)
+    }
+
+    func testPreviewWarningReplacesTheDeprecationOnXcode() {
+        let xcode = ProjectKind.xcode(projectPath: "App.xcodeproj")
+        func configuration(preview: Bool, value: Bool) -> Configuration {
+            let configuration = Configuration()
+            configuration.apply(\.$preview, preview ? .v4 : nil)
+            configuration.apply(\.$disablePlatformConditionalRetention, value)
+            return configuration
+        }
+
+        XCTAssertEqual(ScanPreflight.deprecationWarnings(of: configuration(preview: true, value: false), projectKind: xcode), [])
+        XCTAssertEqual(ScanPreflight.deprecationWarnings(of: configuration(preview: true, value: true), projectKind: xcode).count, 1)
+        XCTAssertEqual(ScanPreflight.deprecationWarnings(of: configuration(preview: false, value: false), projectKind: xcode).count, 1)
     }
 
     func testRelativeToWithoutRelativeResultsIsReportedAsIgnored() {

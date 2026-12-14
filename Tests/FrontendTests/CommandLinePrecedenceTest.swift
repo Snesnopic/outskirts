@@ -399,4 +399,11 @@ final class CommandLinePrecedenceTest: XCTestCase {
         command.apply(to: configuration)
         return configuration
     }
+
+    func testPreviewOptionTakesOnly4_0() throws {
+        XCTAssertEqual(try ScanCommand.parse(["--preview", "4.0"]).miscellaneousOptions.preview, .v4)
+        XCTAssertThrowsError(try ScanCommand.parse(["--preview", "5.0"])) { error in
+            XCTAssertTrue(ScanCommand.message(for: error).contains("'4.0'"), ScanCommand.message(for: error))
+        }
+    }
 }

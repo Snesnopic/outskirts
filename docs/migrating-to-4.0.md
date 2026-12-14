@@ -8,6 +8,28 @@ outskirts 4.0 is planned, with no date, and no earlier than one full minor relea
 
 3.x only adds opt-in behaviour: nothing here changes your results until you upgrade to 4.0. Where a warning is mentioned, it is printed on stderr, once per run, even with `--quiet`.
 
+## Try all of 4.0 at once
+
+`--preview 4.0` (`preview: "4.0"` in the configuration file) turns on the planned 4.0 defaults for one run, so that you can try them together. It is planned and may change; `4.0` is the only value. It applies to `scan`, `fix`, `config check` and `baseline migrate`, and changes nothing without it.
+
+```sh
+outskirts scan --preview 4.0
+```
+
+The preview fills only the settings you did not give. The order is the command line, then the configuration file, then the preview, then the 3.x default:
+
+- **`every_variant`** on, with Debug only, for Xcode projects and Swift packages.
+- **Exit codes v2**, as with `--exit-codes v2`.
+- **Baseline format 3** for a baseline that is written. A baseline that exists keeps its version.
+
+The `json` format is unchanged. Options removed in 4.0 become usage errors, with exit status 2: `--no-color` and `external_encodable_protocols`. Remove them, or turn the preview off.
+
+A scan prints one line on stderr that names what the preview turned on, even with `--quiet`. While the preview is on, these messages are not printed: the notice that every variant is a preview (an explicit `every_variant` keeps it, as a note), the single-build notice of Xcode scans, and the warning that platform conditional retention is redundant with `every_variant`. The warning to make sure Xcode is not running with `--index-store-path` stays.
+
+On Xcode projects, retention by platform name stays off. An explicit `disable_platform_conditional_retention: false` prints a warning, since 4.0 removes the option for Xcode projects. Swift packages keep retention by platform name.
+
+`outskirts config print` shows the resolved values. See [Configuration](configuration.md#the-40-preview-switch) for the key.
+
 ## What changes in 4.0
 
 ### Every variant by default

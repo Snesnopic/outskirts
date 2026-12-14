@@ -106,6 +106,26 @@ With `--check-project`, it also checks the project the file names, without build
 outskirts config check --check-project --exit-codes v2
 ```
 
+## The 4.0 preview switch
+
+`--preview 4.0` (`preview: "4.0"`) is a switch that gives the settings you leave out their planned 4.0 defaults. It is planned and may change; `4.0` is the only value. A setting you give, on the command line or in the file, keeps its value. The details are in [Migrating to 4.0](migrating-to-4.0.md#try-all-of-40-at-once).
+
+```yaml
+preview: "4.0"
+project: App.xcodeproj
+```
+
+In a format 2 file, `preview` is a top-level key beside `version`, not inside a section:
+
+```yaml
+version: 2
+preview: "4.0"
+project:
+  path: App.xcodeproj
+```
+
+`outskirts config print` shows the values the preview resolves.
+
 ## Format 2 (4.0 preview)
 
 A file with `version: 2` groups the options by section: `project`, `build`, `exclude`, `rules`, `retain`, `analysis`, `report`, `baseline` and `variants`. It is an opt-in preview of the format planned for 4.0, and it may still change. A file without `version` (`.periphery.yml` included) keeps the format above, which stays supported.

@@ -34,6 +34,19 @@ final class ScanCleanBuildWarningTest: XCTestCase {
         XCTAssertNil(Scan.ignoredCleanBuildWarning(configuration(cleanBuild: false, skipBuild: true, derivedDataPath: ["DD"])))
     }
 
+    func testEveryVariantFilledByThePreview_isNeitherAnnouncedNorWarnedAbout() {
+        let configuration = Configuration()
+        configuration.apply(\.$preview, .v4)
+        PreviewDefaults.apply(to: configuration, projectKind: .spm)
+
+        XCTAssertTrue(configuration.everyVariant)
+        XCTAssertNil(Scan.everyVariantPreviewNotice(configuration))
+        XCTAssertEqual(Scan.everyVariantWarnings(configuration), [])
+
+        configuration.apply(\.$everyVariant, true)
+        XCTAssertNotNil(Scan.everyVariantPreviewNotice(configuration), "an explicit every_variant keeps the note")
+    }
+
     private func everyVariant(_ enabled: Bool, indexStorePath: [FilePath] = [], derivedDataPath: [FilePath] = [], platformConditionalRetention: Bool = false) -> Configuration {
         let configuration = configuration(cleanBuild: false, skipBuild: false, indexStorePath: indexStorePath, derivedDataPath: derivedDataPath)
         configuration.apply(\.$everyVariant, enabled)

@@ -193,6 +193,12 @@ extension ExitCodes: Yams.ScalarRepresentable {
     }
 }
 
+extension PreviewVersion: Yams.ScalarRepresentable {
+    public func represented() -> Node.Scalar {
+        rawValue.represented()
+    }
+}
+
 extension BaselineFormat: Yams.ScalarRepresentable {
     public func represented() -> Node.Scalar {
         rawValue.represented()

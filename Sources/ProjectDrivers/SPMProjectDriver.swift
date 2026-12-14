@@ -73,6 +73,32 @@ extension SPMProjectDriver: ProjectDriver {
         return plan
     }
 
+    /// One `swift build` per build of the scan, with its arguments less the index store path a release variant adds.
+    public func verificationBuildCommands(buildTests: Bool) throws -> [[String]] {
+        try builds().map { build in
+            var arguments = build.arguments
+            if let indexStorePath = build.indexStorePath {
+                let indexStoreArguments = ["-Xswiftc", "-index-store-path", "-Xswiftc", indexStorePath.string]
+                if arguments.suffix(indexStoreArguments.count) == indexStoreArguments[...] {
+                    arguments.removeLast(indexStoreArguments.count)
+                }
+            }
+            return pkg.verificationBuildCommand(additionalArguments: arguments, buildTests: buildTests)
+        }
+    }
+
+    public func verifyBuild(buildTests: Bool) throws {
+        try VerificationBuild.run(verificationBuildCommands(buildTests: buildTests), shell: pkg.shell)
+    }
+
+    public func projectModuleSources() throws -> [String: [FilePath]] {
+        try pkg.load().targets.reduce(into: [:]) { sources, target in
+            let targetPath = pkg.path.appending(target.path)
+            sources[target.moduleName] = (target.sources ?? []).filter { $0.hasSuffix(".swift") }
+                .map { targetPath.appending($0).lexicallyNormalized() }
+        }
+    }
+
     /// Builds the package with the build arguments of `build`; the failure of a variant build names the variant, such
     /// as a triple whose Swift SDK is missing.
     private func build(_ build: PackageBuild) throws {

@@ -5,6 +5,7 @@ import Yams
 /// the default. `ConfigurationKeyMapping` gives the section and key of each v1 key. A file with `version: 2` loads through it.
 struct ConfigurationV2: Codable, Equatable, Sendable {
     var version: Int?
+    var preview: PreviewVersion?
     var extends: ExtendsV2?
     var overrides: [OverrideV2]?
     var project: ProjectSectionV2?

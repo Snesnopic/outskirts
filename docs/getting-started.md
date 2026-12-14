@@ -225,7 +225,7 @@ Linux is built and tested in CI on Ubuntu, in the official Swift container. Mini
 | Command | Meaning |
 |---------|---------|
 | `outskirts scan` | Scan the project, see the [options](options.md). |
-| `outskirts fix` | Remove the unused String Catalog keys, see [Fixing unused String Catalog keys](fix.md). |
+| `outskirts fix` | Remove the unused String Catalog keys or, as a preview, the unused imports, see [Fixing unused keys and imports](fix.md). |
 | `outskirts check-update` | Check whether a newer version is available. |
 | `outskirts clear-cache` | Clear the build cache of outskirts. |
 | `outskirts config check` | Check the configuration file without scanning, exit status 1 on any problem (with `--exit-codes v2`: 2 on an error, 0 on warnings only, 1 on warnings with `--strict`); with `--check-project`, also check the project, its schemes, excluded targets and variant configurations, without building. |
@@ -239,6 +239,8 @@ Linux is built and tested in CI on Ubuntu, in the official Swift container. Mini
 ## Exit status
 
 The exit statuses follow one of two contracts, chosen with `--exit-codes` (`exit_codes` in the configuration file, since 3.30.0): `v1`, the default, keeps the statuses of earlier versions; `v2` tells findings from failures, so that a CI job can fail on new results and report a broken setup differently. The option takes precedence over the file, and applies even when the file cannot be read.
+
+`--preview 4.0` selects `v2` when `--exit-codes` and `exit_codes` are not given, see [Migrating to 4.0](migrating-to-4.0.md#try-all-of-40-at-once).
 
 ### Exit codes v1 (default)
 
@@ -260,6 +262,7 @@ The exit statuses follow one of two contracts, chosen with `--exit-codes` (`exit
 | 1 | `--strict` and at least one result was reported, or `--strict-baseline` and the baseline holds entries that no longer match. |
 | 2 | The configuration is invalid: a configuration file that cannot be read or is not valid YAML, a value a scan rejects, options that cannot be combined such as `--skip-stdout-results` without `--write-results`, a refused path, a removed Bazel option. |
 | 3 | The project, its build, its index store, git or an external tool failed: a build error, a missing project, scheme or index store, a `--changed-since` ref that git does not know, a missing executable. |
+| 4 | `outskirts fix --apply` left files modified: it could not restore some files after a failed verification build, an interruption or a failed write; they are listed on stderr. |
 | 64 | The command line could not be parsed: unknown option, missing or invalid value. |
 | 129 | Hung up (`SIGHUP`): the terminal was closed or the connection lost; the running build is stopped first. |
 | 130 | Interrupted with Ctrl-C (`SIGINT`); the running build is stopped first. |

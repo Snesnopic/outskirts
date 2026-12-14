@@ -1,4 +1,5 @@
 import Configuration
+import Extensions
 import Foundation
 import Indexer
 import Logger
@@ -6,6 +7,7 @@ import PeripheryKit
 import ProjectDrivers
 import Shared
 import SourceGraph
+import SystemPackage
 
 final class Scan {
     private let configuration: Configuration
@@ -25,6 +27,14 @@ final class Scan {
         /// The call sites of the localized string keys built at runtime without a literal prefix, which may look up
         /// any key.
         let unprefixedRuntimeLocalizedStringKeyLocations: Set<Location>
+        /// The driver that built the project, to build it again after a fix.
+        let driver: ProjectDriver
+        /// The Swift source files of each module of the project's own targets.
+        let projectModuleSources: [String: [FilePath]]
+        /// The modules of the unused imports that the analysis treats as system modules.
+        let systemModules: Set<String>
+        /// The directories the build writes to, such as the scratch paths of a Swift package.
+        let scratchPaths: [FilePath]
     }
 
     func perform(project: Project) throws -> Output {
@@ -63,10 +73,21 @@ final class Scan {
         }
 
         try build(driver)
-        try index(driver)
+        let indexPlan = try index(driver)
         try analyze()
         explain()
-        return Output(results: buildResults(), unprefixedRuntimeLocalizedStringKeyLocations: graph.unprefixedRuntimeLocalizedStringKeyLocations)
+        let results = buildResults()
+        let systemModules = results.compactMapSet { result in
+            result.unusedImport.flatMap { graph.isSystemModuleIndexed($0.module) ? $0.module : nil }
+        }
+        return Output(
+            results: results,
+            unprefixedRuntimeLocalizedStringKeyLocations: graph.unprefixedRuntimeLocalizedStringKeyLocations,
+            driver: driver,
+            projectModuleSources: try driver.projectModuleSources(),
+            systemModules: systemModules,
+            scratchPaths: indexPlan.buildDirectories.sorted { $0.string < $1.string }
+        )
     }
 
     /// `--clean-build` cleans the build outskirts runs: it has no effect when the build is skipped, explicitly or as
@@ -84,9 +105,11 @@ final class Scan {
         return "The '--clean-build' option has no effect as \(reason): rebuild the index store yourself to start from an empty one."
     }
 
-    /// `every_variant` is a 4.0 preview.
+    /// `every_variant` is a 4.0 preview; the preview's own line announces it when the preview filled it.
     static func everyVariantPreviewNotice(_ configuration: Configuration) -> String? {
-        configuration.everyVariant ? "every_variant is a 4.0 preview: results and options may change" : nil
+        guard configuration.everyVariant, !PreviewDefaults.everyVariantComesFromThePreview(configuration) else { return nil }
+
+        return "every_variant is a 4.0 preview: results and options may change"
     }
 
     /// The options that `every_variant` ignores or makes redundant.
@@ -97,7 +120,7 @@ final class Scan {
         if !configuration.indexStorePath.isEmpty || !configuration.derivedDataPath.isEmpty {
             warnings.append("every_variant is ignored: the given index stores are scanned as they are")
         }
-        if !configuration.disablePlatformConditionalRetention {
+        if !configuration.disablePlatformConditionalRetention, !PreviewDefaults.everyVariantComesFromThePreview(configuration) {
             warnings.append("platform conditional retention is redundant with every_variant and will be replaced in 4.0")
         }
         return warnings
@@ -118,7 +141,7 @@ final class Scan {
         logger.endInterval(driverBuildInterval)
     }
 
-    private func index(_ driver: ProjectDriver) throws {
+    private func index(_ driver: ProjectDriver) throws -> IndexPlan {
         let indexInterval = logger.beginInterval("index")
 
         if configuration.outputFormat.supportsAuxiliaryOutput {
@@ -132,6 +155,7 @@ final class Scan {
         let pipeline = IndexPipeline(plan: plan, graph: graphMutex, logger: indexLogger, configuration: configuration, swiftVersion: swiftVersion)
         try pipeline.perform()
         logger.endInterval(indexInterval)
+        return plan
     }
 
     private func analyze() throws {

@@ -87,5 +87,6 @@ extension Configuration {
         "detect_unused_asset_catalog_colors": "Find unused colors of Xcode asset catalogs.",
         "detect_unused_asset_catalog_images": "Find unused images of Xcode asset catalogs.",
         "detect_unused_metal_functions": "Find Metal functions that no Swift string literal names, and literals naming a Metal function that no .metal file declares.",
+        "preview": "Turn on the 4.0 preview: the settings left out take their 4.0 defaults (every_variant true, exit_codes v2, baseline_format 3) and the options removed in 4.0 are errors. Only '4.0'.",
     ]
 }

@@ -1,5 +1,6 @@
 import ArgumentParser
 import Configuration
+import CStdio
 import Foundation
 import Logger
 import PeripheryKit
@@ -44,6 +45,8 @@ struct ScanArguments: ParsableArguments {
         // Selected before anything can fail, the configuration file included: only the option applies to its failure.
         if let exitCodes = resultsOptions.exitCodes {
             ExitCodes.selected = exitCodes
+        } else if miscellaneousOptions.preview == .v4 {
+            ExitCodes.selected = .v2
         }
         try removedBazelOptions.rejectUse()
 
@@ -107,6 +110,7 @@ struct ScanCommand: ParsableCommand {
     /// Applies the options given on the command line to a configuration that holds the values of the configuration file.
     func apply(to configuration: Configuration) {
         configuration.apply(\.$project, projectOptions.project)
+        configuration.apply(\.$preview, miscellaneousOptions.preview)
         configuration.apply(\.$schemes, given(projectOptions.schemes))
         configuration.apply(\.$indexExclude, given(buildOptions.indexExclude))
         configuration.apply(\.$reportExclude, given(resultsOptions.reportExclude).map { $0.map { .pattern($0) } })
@@ -213,8 +217,12 @@ struct ScanCommand: ParsableCommand {
     /// - Parameter messagesToStderr: Sends progress and debug messages to stderr whatever the output format.
     func prepareScan(messagesToStderr: Bool = false) throws -> PreparedScan {
         let projectRoot = try changeToProjectRoot()
-        let (configuration, configurationWarnings) = try loadConfiguration(projectRoot: projectRoot)
+        let (configuration, configurationWarnings, previewDefaults) = try loadConfiguration(projectRoot: projectRoot)
         let logger = Logger(configuration: configuration, messagesToStderr: messagesToStderr)
+        if let notice = PreviewDefaults.notice(for: configuration, applied: previewDefaults) {
+            // The settings the preview changed alter the scan and its exit statuses: announced even with --quiet.
+            fputs(notice + "\n", periphery_stderr())
+        }
         let baseline = try validate(configuration, logger: logger)
 
         // A misspelt key or an invalid value changes what the scan does: it is reported even with --quiet.
@@ -237,7 +245,11 @@ struct ScanCommand: ParsableCommand {
         }
 
         let project = try makeProject(configuration: configuration, shell: shell, logger: logger)
+        PreviewDefaults.applyPlatformConditionalRetention(to: configuration, projectKind: project.kind)
         ScanPreflight.deprecationWarnings(of: configuration, projectKind: project.kind).forEach { logger.warn($0, canQuiet: false) }
+        if let warning = PreviewDefaults.platformRetentionWarning(for: configuration, projectKind: project.kind) {
+            logger.warn(warning, canQuiet: false)
+        }
         return PreparedScan(configuration: configuration, logger: logger, shell: shell, swiftVersion: swiftVersion, project: project, baseline: baseline)
     }
 
@@ -291,7 +303,7 @@ struct ScanCommand: ParsableCommand {
         return FilePath(RealPath.resolve(FileManager.default.currentDirectoryPath))
     }
 
-    private func loadConfiguration(projectRoot: FilePath) throws -> (Configuration, [String]) {
+    private func loadConfiguration(projectRoot: FilePath) throws -> (Configuration, [String], [PreviewDefault]) {
         let configuration = Configuration()
         var configurationWarnings: [String] = []
 
@@ -302,7 +314,8 @@ struct ScanCommand: ParsableCommand {
                 // A `version: 2` file with problems still gives the status contract when its own value is valid; the
                 // option wins. Nothing is built.
                 if resultsOptions.exitCodes == nil {
-                    ExitCodes.selected = configuration.exitCodes
+                    configuration.apply(\.$preview, miscellaneousOptions.preview)
+                    ExitCodes.selected = PreviewDefaults.exitCodes(of: configuration)
                 }
                 throw PeripheryError.invalidConfigurationFile(problems: problems)
             }
@@ -313,9 +326,11 @@ struct ScanCommand: ParsableCommand {
         configuration.printCommands = buildOptions.printCommands
         configuration.projectRoot = projectRoot
         apply(to: configuration)
+        let previewDefaults = PreviewDefaults.apply(to: configuration, projectKind: PreviewDefaults.projectKind(of: configuration))
         ExitCodes.selected = configuration.exitCodes
+        try PreviewDefaults.rejectRemovedOptions(of: configuration, noColor: miscellaneousOptions.noColor)
         try applyRules(to: configuration)
-        return (configuration, configurationWarnings)
+        return (configuration, configurationWarnings, previewDefaults)
     }
 
     private func validate(_ configuration: Configuration, logger: Logger) throws -> Baseline? {

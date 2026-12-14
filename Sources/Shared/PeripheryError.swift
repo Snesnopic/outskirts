@@ -46,6 +46,10 @@ public enum PeripheryError: Error, LocalizedError, CustomStringConvertible {
     case packageVariantBuildFailed(variant: String, underlying: Error)
     case unreadableBuildSettings(detail: String?)
     case variantConfigurationsAllWithoutProjectConfigurations
+    case verificationBuildUnsupported(project: String)
+    case verificationBuildFailed(cmd: [String], logTail: String)
+    /// `fix --apply` left files holding their fixes; exits with `ExitCodes.fixLeftFilesModifiedStatus`.
+    case fixLeftFilesModified(reason: String, paths: [String])
 
     public var errorDescription: String? {
         switch self {
@@ -157,6 +161,13 @@ public enum PeripheryError: Error, LocalizedError, CustomStringConvertible {
             return detail.map { "\(message): \($0)" } ?? "\(message)."
         case .variantConfigurationsAllWithoutProjectConfigurations:
             return "'variant_configurations' is 'all', but the project lists no build configuration: list the configurations to build."
+        case let .verificationBuildUnsupported(project):
+            return "Cannot rebuild \(project) to verify the fixes: outskirts does not build this kind of project."
+        case let .verificationBuildFailed(cmd, logTail):
+            return "The build verifying the fixes failed: '\(cmd.shellQuoted)':\n\(logTail)"
+        case let .fixLeftFilesModified(reason, paths):
+            return "\(reason)\nThese files keep their fixes, they could not be restored to their original bytes:\n"
+                + paths.map { "  \($0)" }.joined(separator: "\n")
         }
     }
 
@@ -177,7 +188,8 @@ public enum PeripheryError: Error, LocalizedError, CustomStringConvertible {
              .noIndexedSourceFiles, .outdatedIndexData, .unreadableIndexUnits, .incompleteIndexCoverage,
              .emptyIndexStore, .derivedDataIndexStoreNotFound, .indexBuiltFromNotInGitWorkTree,
              .indexBuiltFromUnknownRevision, .variantBuildFailed, .variantIndexStoreNotFound,
-             .packageVariantBuildFailed, .unreadableBuildSettings, .variantConfigurationsAllWithoutProjectConfigurations:
+             .packageVariantBuildFailed, .unreadableBuildSettings, .variantConfigurationsAllWithoutProjectConfigurations,
+             .verificationBuildUnsupported, .verificationBuildFailed, .fixLeftFilesModified:
             .project
         }
     }

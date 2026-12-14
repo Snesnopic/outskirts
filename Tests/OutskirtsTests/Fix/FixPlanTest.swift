@@ -3,6 +3,7 @@ import Foundation
 @testable import PeripheryKit
 import Shared
 import SourceGraph
+import Synchronization
 import SystemPackage
 import TestShared
 import XCTest
@@ -130,6 +131,197 @@ final class FixPlanTest: XCTestCase {
         XCTAssertEqual(try contents(first), original)
         XCTAssertEqual(try contents(second), original)
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: root.string).sorted(), ["A.xcstrings", "B.xcstrings"])
+    }
+
+    func testFailedVerificationRestoresEveryFile() throws {
+        let first = try catalog("A.xcstrings")
+        let second = try catalog("B.xcstrings")
+        let plan = planner().plan([first: ["a"], second: ["b"]])
+        var verified: [String] = []
+
+        XCTAssertThrowsError(try FixWriter.apply(plan, verify: {
+            verified = try [contents(first), contents(second)]
+            throw PeripheryError.verificationBuildFailed(cmd: ["swift", "build"], logTail: "error: no such module")
+        })) { error in
+            XCTAssertTrue("\(error)".contains("every file was restored"), "\(error)")
+            XCTAssertTrue("\(error)".contains("error: no such module"), "\(error)")
+        }
+        XCTAssertEqual(verified, [fixed, fixed.replacingOccurrences(of: "\"b\"", with: "\"a\"")])
+        XCTAssertEqual(try contents(first), original)
+        XCTAssertEqual(try contents(second), original)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: root.string).sorted(), ["A.xcstrings", "B.xcstrings"])
+    }
+
+    func testRestoreGivesBackTheOriginalBytesOfEveryFixedFile() throws {
+        let first = try catalog("A.xcstrings")
+        let second = try catalog("B.xcstrings")
+        let plan = planner().plan([first: ["a"], second: ["b"]])
+        try FixWriter.apply(plan)
+        try Data("{}".utf8).write(to: URL(fileURLWithPath: second.string))
+
+        XCTAssertEqual(FixWriter.restore(plan).map(\.path), [second])
+        XCTAssertEqual(try contents(first), original)
+        XCTAssertEqual(try contents(second), "{}")
+    }
+
+    private struct Interrupted: Error {}
+
+    private let setPermissions: FixWriter.PermissionSetter = { permissions, path in
+        try FileManager.default.setAttributes([.posixPermissions: permissions], ofItemAtPath: path)
+    }
+
+    func testEveryHandledSignalRestoresTheFilesAndKeepsItsStatus() throws {
+        for signalNumber in [SIGHUP, SIGINT, SIGQUIT, SIGTERM] {
+            let path = try catalog("\(signalNumber).xcstrings")
+            let plan = planner().plan([path: ["a"]])
+            let interruption = InterruptionCleanup()
+            var status: Int32?? = .none
+
+            XCTAssertThrowsError(try FixWriter.apply(plan, setPermissions: setPermissions, interruption: interruption, awaitExit: { throw Interrupted() }, verify: {
+                status = interruption.run(signal: signalNumber)
+            }), "\(signalNumber)")
+            XCTAssertEqual(status, .some(nil), "\(signalNumber): the program exits with 128 + \(signalNumber)")
+            XCTAssertEqual(try contents(path), original, "\(signalNumber)")
+        }
+    }
+
+    func testSignalDuringVerificationRestoresEveryFile() throws {
+        let first = try catalog("A.xcstrings")
+        let second = try catalog("B.xcstrings")
+        let plan = planner().plan([first: ["a"], second: ["b"]])
+        let interruption = InterruptionCleanup()
+        var status: Int32?? = .none
+        var restoreRuns = 0
+
+        XCTAssertThrowsError(try FixWriter.apply(plan, setPermissions: setPermissions, interruption: interruption, awaitExit: { throw Interrupted() }, verify: {
+            XCTAssertTrue(interruption.isInstalled)
+            status = interruption.run(signal: SIGINT)
+            XCTAssertNil(interruption.run(signal: SIGTERM), "the cleanup runs once")
+            restoreRuns += 1
+            throw PeripheryError.verificationBuildFailed(cmd: ["swift", "build"], logTail: "killed")
+        })) { error in
+            XCTAssertTrue(error is Interrupted, "the failed verification does not restore again: \(error)")
+        }
+        XCTAssertEqual(status, .some(nil), "no status of its own: the program exits with 130")
+        XCTAssertEqual(restoreRuns, 1)
+        XCTAssertEqual(try contents(first), original)
+        XCTAssertEqual(try contents(second), original)
+        XCTAssertFalse(interruption.isInstalled)
+    }
+
+    func testSignalDuringWritingRestoresTheFilesWrittenSoFar() throws {
+        let first = try catalog("A.xcstrings")
+        let second = try catalog("B.xcstrings")
+        let plan = planner().plan([first: ["a"], second: ["b"]])
+        let interruption = InterruptionCleanup()
+        var status: Int32?? = .none
+        var firstWhenInterrupted: String?
+        var verifications = 0
+
+        XCTAssertThrowsError(try FixWriter.apply(plan, setPermissions: { permissions, path in
+            if path.contains("B.xcstrings") {
+                firstWhenInterrupted = try self.contents(first)
+                status = interruption.run(signal: SIGINT)
+                throw Interrupted()
+            }
+            try FileManager.default.setAttributes([.posixPermissions: permissions], ofItemAtPath: path)
+        }, interruption: interruption, awaitExit: { throw Interrupted() }, verify: { verifications += 1 })) { error in
+            XCTAssertTrue(error is Interrupted, "the failed write does not restore again: \(error)")
+        }
+        XCTAssertEqual(firstWhenInterrupted, fixed)
+        XCTAssertEqual(status, .some(nil))
+        XCTAssertEqual(verifications, 0)
+        XCTAssertEqual(try contents(first), original)
+        XCTAssertEqual(try contents(second), original)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: root.string).sorted(), ["A.xcstrings", "B.xcstrings"])
+    }
+
+    func testSignalAfterRestoringEveryFileSaysSo() throws {
+        let plan = try planner().plan([catalog("A.xcstrings"): ["a"]])
+        let interruption = InterruptionCleanup()
+        let reported = Mutex<[String]>([])
+
+        XCTAssertThrowsError(try FixWriter.apply(plan, setPermissions: setPermissions, interruption: interruption, report: { message in reported.withLock { $0.append(message) } }, awaitExit: { throw Interrupted() }, verify: {
+            XCTAssertNil(interruption.run(signal: SIGINT))
+        }))
+        XCTAssertEqual(reported.withLock { $0 }, ["Interrupted: every file was restored to its original bytes."])
+    }
+
+    func testSignalBeforeAnyWriteSaysNothing() throws {
+        let first = try catalog("A.xcstrings")
+        let plan = planner().plan([first: ["a"]])
+        let interruption = InterruptionCleanup()
+        let reported = Mutex<[String]>([])
+
+        XCTAssertThrowsError(try FixWriter.apply(plan, setPermissions: { _, _ in
+            XCTAssertNil(interruption.run(signal: SIGINT))
+            throw Interrupted()
+        }, interruption: interruption, report: { message in reported.withLock { $0.append(message) } }, awaitExit: { throw Interrupted() }, verify: {}))
+        XCTAssertEqual(reported.withLock { $0 }, [])
+        XCTAssertEqual(try contents(first), original)
+    }
+
+    func testSignalLeavingUnrestoredFilesListsThemWithADistinctExitStatus() throws {
+        let first = try catalog("A.xcstrings")
+        let second = try catalog("B.xcstrings")
+        let plan = planner().plan([first: ["a"], second: ["b"]])
+        let interruption = InterruptionCleanup()
+        let reported = Mutex<[String]>([])
+        var status: Int32?
+
+        XCTAssertThrowsError(try FixWriter.apply(plan, setPermissions: setPermissions, interruption: interruption, report: { message in reported.withLock { $0.append(message) } }, awaitExit: { throw Interrupted() }, verify: {
+            try Data("{}".utf8).write(to: URL(fileURLWithPath: second.string))
+            status = interruption.run(signal: SIGTERM)
+        }))
+        XCTAssertEqual(status, ExitCodes.selected.fixLeftFilesModifiedStatus)
+        XCTAssertEqual(try contents(first), original)
+        let message = try XCTUnwrap(reported.withLock { $0 }.first)
+        XCTAssertTrue(message.contains("  \(second.string)"), message)
+        XCTAssertFalse(message.contains(first.string), message)
+    }
+
+    func testFailedVerificationLeavingUnrestoredFilesThrowsTheDistinctError() throws {
+        let first = try catalog("A.xcstrings")
+        let second = try catalog("B.xcstrings")
+        let plan = planner().plan([first: ["a"], second: ["b"]])
+
+        XCTAssertThrowsError(try FixWriter.apply(plan, setPermissions: setPermissions, interruption: InterruptionCleanup()) {
+            try Data("{}".utf8).write(to: URL(fileURLWithPath: second.string))
+            throw PeripheryError.verificationBuildFailed(cmd: ["swift", "build"], logTail: "error: no such module")
+        }) { error in
+            guard case let PeripheryError.fixLeftFilesModified(reason, paths) = error else {
+                return XCTFail("\(error)")
+            }
+
+            XCTAssertEqual(paths, [second.string])
+            XCTAssertTrue(reason.contains("error: no such module"), reason)
+        }
+        XCTAssertEqual(try contents(first), original)
+    }
+
+    func testKeysOnlyApplyInstallsNoHandler() throws {
+        let path = try catalog()
+        let plan = planner().plan([path: ["a"]])
+        var installedWhileWriting: [Bool] = []
+
+        try FixWriter.apply(plan) { permissions, path in
+            installedWhileWriting.append(InterruptionCleanup.shared.isInstalled)
+            try FileManager.default.setAttributes([.posixPermissions: permissions], ofItemAtPath: path)
+        }
+        XCTAssertEqual(installedWhileWriting, [false])
+        XCTAssertFalse(InterruptionCleanup.shared.isInstalled)
+        XCTAssertEqual(try contents(path), fixed)
+    }
+
+    func testSuccessfulVerificationKeepsTheWrittenFiles() throws {
+        let path = try catalog()
+        let plan = planner().plan([path: ["a"]])
+        var verifications = 0
+
+        try FixWriter.apply(plan, verify: { verifications += 1 })
+
+        XCTAssertEqual(verifications, 1)
+        XCTAssertEqual(try contents(path), fixed)
     }
 
     func testRefusalsAreReportedPerFileAndNothingIsPlannedForThem() throws {

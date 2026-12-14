@@ -1,5 +1,6 @@
 import ArgumentParser
 import Configuration
+import CStdio
 import Foundation
 import Logger
 import PeripheryKit
@@ -47,15 +48,33 @@ struct ConfigCheckCommand: ParsableCommand {
         let logger = Logger(quiet: false, verbose: false, colorMode: .auto, messagesToStderr: true)
         var warnings: [String] = []
         var errors: [String]
+        var exitCodes = exitCodes
         // The problems of a `version: 2` file are the scan's own errors; the options are checked once the file is valid.
         do {
             try configuration.load(from: path) { warnings.append($0) }
+            // The preview applies as in a scan: its defaults fill the settings left out, its refusals are errors.
+            let previewDefaults = PreviewDefaults.apply(to: configuration, projectKind: PreviewDefaults.projectKind(of: configuration))
+            if let notice = PreviewDefaults.notice(for: configuration, applied: previewDefaults) {
+                fputs(notice + "\n", periphery_stderr())
+            }
+            if exitCodes == nil, previewDefaults.contains(.exitCodes(.v2)) {
+                exitCodes = .v2
+                ExitCodes.selected = .v2
+            }
             errors = Self.errors(in: configuration)
+            let removedOptions = PreviewDefaults.removedOptionsInUse(configuration, noColor: false)
+            if !removedOptions.isEmpty {
+                errors.append(PreviewDefaults.removedOptionsMessage(removedOptions))
+            }
             if checkProject {
                 errors += ConfigProjectCheck.errors(in: configuration, shell: ShellImpl(logger: logger), logger: logger)
             }
         } catch let PeripheryError.invalidConfigurationFile(problems) {
             errors = problems
+            if exitCodes == nil, !configuration.$exitCodes.isGiven, configuration.preview == .v4 {
+                exitCodes = .v2
+                ExitCodes.selected = .v2
+            }
         }
 
         warnings.forEach { logger.warn($0) }

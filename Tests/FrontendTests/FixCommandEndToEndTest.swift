@@ -218,6 +218,156 @@
             ].map { $0 + "\n" }.joined()
         }
 
+        // MARK: - Imports
+
+        /// Adds a target `App` that depends on `Kit` and `dependencies`, with the given sources, and commits.
+        private func addApp(_ sources: [String: String], dependencies: String = "", packageDependencies: String = "") throws {
+            try write("""
+            // swift-tools-version:5.9
+            import PackageDescription
+            let package = Package(name: "Fixture", defaultLocalization: "en", platforms: [.macOS(.v13)], dependencies: [\(packageDependencies)], targets: [
+                .target(name: "Kit", resources: [.process("Localizable.xcstrings"), .process("Other.xcstrings")]),
+                .target(name: "App", dependencies: ["Kit"\(dependencies)]),
+            ])
+            """, to: "Package.swift")
+            for (name, contents) in sources {
+                try write(contents, to: "Sources/App/\(name)")
+            }
+            try commitAll()
+        }
+
+        private static let unusedKitImport = """
+        import Foundation
+        import Kit
+
+        public func answer() -> Int { 42 }
+
+        """
+
+        /// Another file of `App` that uses `Kit`, so that removing an unused import never leaves `App` without one.
+        private static let usedKitImport = """
+        import Kit
+
+        public func welcome() -> String { greeting() }
+
+        """
+
+        func testLastImportOfAModuleInATargetIsKept() throws {
+            try addApp(["App.swift": Self.unusedKitImport])
+
+            let applied = try run(["fix", "--kind", "imports", "--every-variant", "--apply"])
+
+            XCTAssertEqual(applied.status, 0, applied.stderr)
+            XCTAssertTrue(applied.stderr.contains("the last import of 'Kit' in 'App', kept by the preview"), applied.stderr)
+            XCTAssertEqual(try read("Sources/App/App.swift"), Self.unusedKitImport)
+        }
+
+        func testDryRunShowsImportDiffAndPreviewNotice() throws {
+            try addApp(["App.swift": Self.unusedKitImport, "Uses.swift": Self.usedKitImport])
+
+            let dryRun = try run(["fix", "--kind", "imports", "--every-variant"])
+
+            XCTAssertEqual(dryRun.status, 0, dryRun.stderr)
+            XCTAssertTrue(dryRun.stdout.contains("+++ b/Sources/App/App.swift"), dryRun.stdout)
+            XCTAssertTrue(dryRun.stdout.contains("\n-import Kit\n"), dryRun.stdout)
+            XCTAssertFalse(dryRun.stdout.contains("-import Foundation"), dryRun.stdout)
+            XCTAssertFalse(dryRun.stdout.contains("xcstrings"), "keys are not fixed with --kind imports:\n\(dryRun.stdout)")
+            XCTAssertTrue(dryRun.stderr.contains("fix --kind imports is a 4.0 preview"), dryRun.stderr)
+            XCTAssertEqual(try read("Sources/App/App.swift"), Self.unusedKitImport)
+        }
+
+        func testApplyRemovesUnusedImportAndPackageStillBuilds() throws {
+            try addApp(["App.swift": Self.unusedKitImport, "Uses.swift": Self.usedKitImport])
+
+            let applied = try run(["fix", "--kind", "imports", "--every-variant", "--apply"])
+
+            XCTAssertEqual(applied.status, 0, applied.stderr)
+            XCTAssertEqual(try read("Sources/App/App.swift"), """
+            import Foundation
+
+            public func answer() -> Int { 42 }
+
+            """)
+            XCTAssertEqual(try read("Sources/Kit/Localizable.xcstrings"), Self.localizable)
+            let build = try runCapturingOutput(URL(fileURLWithPath: "/usr/bin/env"), ["swift", "build", "--package-path", package.path], outputDirectory: outputDirectory, timeout: (600, "swift build"))
+            XCTAssertEqual(build.status, 0, String(bytes: build.stderr, encoding: .utf8) ?? "")
+        }
+
+        func testExportedAndConditionalImportsAreKept() throws {
+            let exported = """
+            @_exported import Kit
+
+            public func one() -> Int { 1 }
+
+            """
+            let conditional = """
+            #if canImport(Kit)
+                import Kit
+            #endif
+
+            public func two() -> Int { 2 }
+
+            """
+            try addApp(["Exported.swift": exported, "Conditional.swift": conditional])
+
+            let applied = try run(["fix", "--kind", "imports", "--every-variant", "--apply"])
+
+            XCTAssertEqual(applied.status, 0, applied.stderr)
+            XCTAssertEqual(try read("Sources/App/Exported.swift"), exported)
+            XCTAssertEqual(try read("Sources/App/Conditional.swift"), conditional)
+        }
+
+        func testScratchPathOutsidePackageLeavesDependencyImportsAlone() throws {
+            let dependency = Self.root.appendingPathComponent("dependency")
+            let dependencySource = """
+            import DependencyCore
+
+            public func dependencyValue() -> Int { 7 }
+
+            """
+            if !FileManager.default.fileExists(atPath: dependency.path) {
+                let files = [
+                    "Package.swift": """
+                    // swift-tools-version:5.9
+                    import PackageDescription
+                    let package = Package(name: "Dependency", products: [.library(name: "Dependency", targets: ["Dependency"])], targets: [
+                        .target(name: "DependencyCore"),
+                        .target(name: "Dependency", dependencies: ["DependencyCore"]),
+                    ])
+                    """,
+                    "Sources/DependencyCore/Core.swift": "public let core = 1\n",
+                    "Sources/Dependency/Dependency.swift": dependencySource,
+                ]
+                for (path, contents) in files {
+                    let url = dependency.appendingPathComponent(path)
+                    try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+                    try contents.write(to: url, atomically: true, encoding: .utf8)
+                }
+                for arguments in [["init", "-q", "-b", "main"], ["add", "-A"], ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.com", "commit", "-q", "--no-gpg-sign", "-m", "dependency"]] {
+                    let output = try runCapturingOutput(URL(fileURLWithPath: "/usr/bin/env"), ["git", "-C", dependency.path] + arguments, outputDirectory: outputDirectory)
+                    XCTAssertEqual(output.status, 0, String(bytes: output.stderr, encoding: .utf8) ?? "")
+                }
+            }
+            let scratch = Self.root.appendingPathComponent("scratch").path
+            try addApp(
+                ["Uses.swift": Self.usedKitImport, "App.swift": "import Dependency\nimport Kit\n\npublic func answer() -> Int { dependencyValue() }\n"],
+                dependencies: ", .product(name: \"Dependency\", package: \"dependency\")",
+                packageDependencies: ".package(url: \"\(dependency.absoluteString)\", branch: \"main\")"
+            )
+
+            let applied = try run(["fix", "--kind", "imports", "--every-variant", "--apply", "--", "--scratch-path", scratch])
+
+            XCTAssertEqual(applied.status, 0, applied.stderr)
+            XCTAssertEqual(try read("Sources/App/App.swift"), "import Dependency\n\npublic func answer() -> Int { dependencyValue() }\n")
+            XCTAssertEqual(try String(contentsOf: dependency.appendingPathComponent("Sources/Dependency/Dependency.swift"), encoding: .utf8), dependencySource)
+            let checkout = try FileManager.default.subpathsOfDirectory(atPath: scratch).filter { $0.hasSuffix("Dependency/Dependency.swift") && $0.contains("checkouts") }
+            XCTAssertFalse(checkout.isEmpty, "the dependency is checked out in the scratch path")
+            for path in checkout {
+                let contents = try String(contentsOf: URL(fileURLWithPath: scratch).appendingPathComponent(path), encoding: .utf8)
+                XCTAssertEqual(contents, dependencySource, path)
+            }
+        }
+
         private struct Output {
             let status: Int32
             let stdout: String
@@ -227,7 +377,8 @@
         private func run(_ arguments: [String]) throws -> Output {
             let output = try runCapturingOutput(
                 locatePeripheryExecutable(near: Self.self),
-                arguments + ["--disable-update-check"],
+                arguments.split(separator: "--", maxSplits: 1, omittingEmptySubsequences: false).enumerated()
+                    .flatMap { index, part in index == 0 ? Array(part) + ["--disable-update-check"] : ["--"] + part },
                 currentDirectoryURL: package,
                 outputDirectory: outputDirectory,
                 timeout: (600, "outskirts")

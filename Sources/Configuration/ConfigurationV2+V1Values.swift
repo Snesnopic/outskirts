@@ -15,6 +15,14 @@ extension ConfigurationV2 {
         }
     }
 
+    /// The value of a key of the top level, shaped like the value of the format 1 key that maps to it.
+    func v1Value(ofTopLevelKey key: String) -> Any? {
+        switch key {
+        case "preview": preview?.rawValue
+        default: preconditionFailure("'\(key)' is not a top-level key of the model")
+        }
+    }
+
     private static func key<Key: RawRepresentable<String>>(_ path: ConfigurationKeyMapping.Path) -> Key {
         guard let key = Key(rawValue: path.key) else {
             preconditionFailure("\(path) is not a key of the model")

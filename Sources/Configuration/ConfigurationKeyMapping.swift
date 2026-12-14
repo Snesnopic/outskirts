@@ -25,6 +25,8 @@ enum ConfigurationKeyMapping {
         /// A v1 boolean that turns these rules on or off together, at `rules.<id>`; `RuleIdentifier.v1KeyTurnsRuleOff`
         /// says in which direction.
         case rules([RuleIdentifier])
+        /// A key written at the top level of the format 2, beside `version`, e.g. `preview`.
+        case topLevel(String)
         /// A key the format 2 does not take, for the given reason.
         case notPorted(reason: String)
 
@@ -34,7 +36,7 @@ enum ConfigurationKeyMapping {
             case let .value(path, _): [(path, nil)]
             case let .listMember(path, member): [(path, member)]
             case let .rules(rules): rules.map { (Path(.rules, $0.rawValue), nil) }
-            case .notPorted: []
+            case .topLevel, .notPorted: []
             }
         }
     }
@@ -46,7 +48,14 @@ enum ConfigurationKeyMapping {
 
     /// Every v1 key with its destination, in the order of the format 2 sections.
     static let entries: [(v1Key: String, destination: Destination)] =
-        project + build + exclude + retain + analysis + report + baseline + rules + variants + notPorted
+        topLevel + project + build + exclude + retain + analysis + report + baseline + rules + variants + notPorted
+
+    /// The keys written at the top level of the format 2, beside `version`.
+    static let topLevelKeys: [String] = entries.compactMap { entry in
+        guard case let .topLevel(key) = entry.destination else { return nil }
+
+        return key
+    }
 
     /// The v2 paths that no v1 key reaches: the rules that are always checked, which the format 1 cannot turn off.
     static let v2OnlyPaths: Set<Path> = Set(RuleIdentifier.allCases.filter { $0.v1Key == nil }.map { Path(.rules, $0.rawValue) })
@@ -58,6 +67,10 @@ enum ConfigurationKeyMapping {
     private static func value(_ section: ConfigurationV2.Section, _ key: String, inverted: Bool = false) -> Destination {
         .value(Path(section, key), inverted: inverted)
     }
+
+    private static let topLevel: [(String, Destination)] = [
+        ("preview", .topLevel("preview")),
+    ]
 
     private static let project: [(String, Destination)] = [
         ("project", value(.project, "path")),

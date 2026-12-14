@@ -113,6 +113,11 @@ final class ConfigurationKeyMappingTest: XCTestCase {
         ])
     }
 
+    func testPreviewIsTheOnlyTopLevelKey() {
+        XCTAssertEqual(ConfigurationKeyMapping.topLevelKeys, ["preview"])
+        XCTAssertEqual(ConfigurationKeyMapping.destination(ofV1Key: "preview"), .topLevel("preview"))
+    }
+
     func testOnlyTheKeysRemovedIn4_0AreNotPorted() {
         let notPorted = ConfigurationKeyMapping.entries.filter {
             if case .notPorted = $0.destination {

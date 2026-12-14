@@ -74,6 +74,18 @@ public final class Xcodebuild {
         ] + additionalArguments
     }
 
+    /// The `xcodebuild` command of `buildCommand` without index store, building without tests unless `buildTests`, to
+    /// verify that fixes leave the project building.
+    public func verificationBuildCommand(project: XcodeProjectlike, scheme: String, allSchemes: [String], additionalArguments: [String] = [], buildTests: Bool) throws -> [String] {
+        let replacements = [
+            "build-for-testing": buildTests ? "build-for-testing" : "build",
+            "COMPILER_INDEX_STORE_ENABLE=YES": "COMPILER_INDEX_STORE_ENABLE=NO",
+            "INDEX_ENABLE_DATA_STORE=YES": "INDEX_ENABLE_DATA_STORE=NO",
+        ]
+        let command = try buildCommand(project: project, scheme: scheme, allSchemes: allSchemes, additionalArguments: additionalArguments)
+        return command.dropLast(additionalArguments.count).map { replacements[$0] ?? $0 } + additionalArguments
+    }
+
     /// The SDK names each target the scheme builds supports, by target name, as xcodebuild resolves them with the
     /// build arguments, `.xcconfig` files included: `SUPPORTED_PLATFORMS`, else the SDK of `SDKROOT`.
     public func supportedSDKs(project: XcodeProjectlike, scheme: String, additionalArguments: [String] = []) throws -> [String: Set<String>] {

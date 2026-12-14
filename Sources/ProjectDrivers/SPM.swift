@@ -14,7 +14,7 @@ public enum SPM {
         public let path: FilePath
 
         private let configuration: Configuration
-        private let shell: Shell
+        let shell: Shell
         private let logger: Logger
         /// `--package-path` for a package outside the current directory, such as a local package of an Xcode project.
         private let packagePathArguments: [String]
@@ -53,6 +53,12 @@ public enum SPM {
         /// The command that `build` runs, which `--print-commands` prints.
         static func buildCommand(packagePathArguments: [String] = [], additionalArguments: [String]) -> [String] {
             ["swift", "build", "--build-tests"] + packagePathArguments + additionalArguments
+        }
+
+        /// The command of `build` for a verification build: without index store, and without tests unless `buildTests`.
+        func verificationBuildCommand(additionalArguments: [String], buildTests: Bool) -> [String] {
+            let command = Self.buildCommand(packagePathArguments: packagePathArguments, additionalArguments: additionalArguments)
+            return command.enumerated().filter { buildTests || $0.offset != 2 }.map(\.element) + ["--disable-index-store"]
         }
 
         /// Build arguments that influence where SwiftPM places its products, and therefore the index store.

@@ -122,7 +122,7 @@
         public func build() throws {
             guard !configuration.skipBuild else { return }
 
-            if !configuration.$everyVariant.isGiven, let notice = Self.singleBuildNotice(sdks: project.targets.subtracting(excludedTargets()).reduce(into: []) { $0.formUnion($1.supportedSDKs) }) {
+            if Self.announcesSingleBuild(configuration), let notice = Self.singleBuildNotice(sdks: project.targets.subtracting(excludedTargets()).reduce(into: []) { $0.formUnion($1.supportedSDKs) }) {
                 logger.warn(notice, canQuiet: false)
             }
 
@@ -210,6 +210,19 @@
                 }
             }
             return plan
+        }
+
+        /// One `xcodebuild build` per scheme of each build of the scan, in the DerivedData folder of that build.
+        public func verificationBuildCommands(buildTests: Bool) throws -> [[String]] {
+            try builds().flatMap { build in
+                try build.schemes.map { scheme in
+                    try xcodebuild.verificationBuildCommand(project: project, scheme: scheme, allSchemes: Array(schemes), additionalArguments: build.arguments, buildTests: buildTests)
+                }
+            }
+        }
+
+        public func verifyBuild(buildTests: Bool) throws {
+            try VerificationBuild.run(verificationBuildCommands(buildTests: buildTests), shell: xcodebuild.shell)
         }
 
         /// Builds every scheme with the build arguments of `build`, in its own DerivedData folder.
@@ -310,6 +323,12 @@
         /// Announces that 4.0 builds each platform by default, for a project whose scanned targets support several
         /// platforms and that `every_variant` leaves unset; `sdks` are the SDK names the project file gives the
         /// scanned targets, so that no xcodebuild runs for it.
+        /// A scan that already builds the variants, whether `every_variant` is given or set by a preview, has no
+        /// single build to announce.
+        static func announcesSingleBuild(_ configuration: Configuration) -> Bool {
+            !configuration.$everyVariant.isGiven && !configuration.everyVariant
+        }
+
         static func singleBuildNotice(sdks: Set<String>) -> String? {
             guard sdks.compactMapSet(IndexPlatform.init(sdk:)).count > 1 else { return nil }
 
