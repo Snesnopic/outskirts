@@ -25,7 +25,7 @@ final class RemovedBazelConfigurationTest: XCTestCase {
             XCTAssertThrowsError(try Configuration().load(from: file) { _ in }, key) { error in
                 XCTAssertEqual(
                     error.localizedDescription,
-                    "'\(key)' in \(file.string) is no longer supported: Bazel support was removed in 3.13.0, and outskirts 4.0 will no longer recognize the Bazel options and keys. The agoodkind/periphery fork maintains a Bazel mode."
+                    "'\(key)' in \(file.string) is no longer supported: Bazel support was removed in 3.13.0, and outskirts 4.0 will no longer recognize the Bazel options and keys. A Bazel project can still be scanned from the index stores its build produces: see https://outskirts.dev/docs/getting-started/#other-build-systems."
                 )
             }
         }

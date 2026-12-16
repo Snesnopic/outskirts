@@ -32,11 +32,8 @@ public extension Configuration {
         loadedFormat1File = nil
         guard let path = try configurationPath(withUserProvided: path) else { return }
 
-        // An empty document is an empty configuration.
-        guard let document = try Self.readDocument(at: path) else {
-            loadedFormat1File = path
-            return
-        }
+        // An empty document is an empty configuration, of no format.
+        guard let document = try Self.readDocument(at: path) else { return }
 
         let root = document.root
         let yaml = document.mapping

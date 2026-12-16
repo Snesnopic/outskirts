@@ -184,6 +184,14 @@ final class ConfigurationV2LoadTest: XCTestCase {
         XCTAssertEqual(describedValues(of: configuration), describedValues(of: Configuration()))
     }
 
+    func testEmptyFileHasNoFormat() throws {
+        for yaml in ["", "  \n\n", "# only a comment\n"] {
+            let configuration = try load(write(yaml))
+            XCTAssertNil(configuration.loadedFormat1File, "'\(yaml)'")
+        }
+        XCTAssertNotNil(try load(write("verbose: true\n")).loadedFormat1File)
+    }
+
     // MARK: - Private
 
     private func write(_ yaml: String, named name: String = ".outskirts.yml") throws -> FilePath {

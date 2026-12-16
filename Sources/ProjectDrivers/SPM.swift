@@ -126,9 +126,7 @@ public enum SPM {
         public func indexStorePath(additionalArguments: [String]) throws -> FilePath {
             let binPath = try binPath(additionalArguments: additionalArguments)
             let configuration = Self.buildConfiguration(in: additionalArguments)
-            let configurationStore = binPath.appending("index/store").lexicallyNormalized()
-            let sharedStore = binPath.appending("../..").lexicallyNormalized()
-            let candidates = configuration == "debug" ? [configurationStore, sharedStore] : [configurationStore]
+            let candidates = Self.indexStoreCandidates(binPath: binPath, configuration: configuration)
 
             if let store = candidates.first(where: { $0.appending("v5").exists }) {
                 logger.contextualized(with: "spm:package").debug("Using index store at \(store)")
@@ -140,6 +138,27 @@ public enum SPM {
             }
 
             throw PeripheryError.spmIndexStoreNotFound(tried: candidates.map(\.string))
+        }
+
+        /// The index stores a build of `configuration` with products in `binPath` may write, in the order they are read.
+        static func indexStoreCandidates(binPath: FilePath, configuration: String) -> [FilePath] {
+            let configurationStore = binPath.appending("index/store").lexicallyNormalized()
+            guard configuration == "debug" else { return [configurationStore] }
+
+            return [configurationStore, binPath.appending("../..").lexicallyNormalized()]
+        }
+
+        /// Fails before building when the build described by `additionalArguments` cannot write an index store the
+        /// scan reads: a configuration other than debug, built without `--enable-index-store` nor `-index-store-path`,
+        /// writes none, so `indexStorePath(additionalArguments:)` would refuse it after the build anyway.
+        public func refuseUnindexedConfiguration(additionalArguments: [String]) throws {
+            let configuration = Self.buildConfiguration(in: additionalArguments)
+            guard configuration != "debug",
+                  !additionalArguments.contains(where: { $0 == "--enable-index-store" || $0 == "-index-store-path" || $0.hasPrefix("-index-store-path=") })
+            else { return }
+
+            let binPath = try binPath(additionalArguments: additionalArguments)
+            throw PeripheryError.spmConfigurationNotIndexed(configuration: configuration, tried: Self.indexStoreCandidates(binPath: binPath, configuration: configuration).map(\.string))
         }
 
         /// The configuration `swift build` builds with `arguments`: the last `-c` or `--configuration`, else debug.

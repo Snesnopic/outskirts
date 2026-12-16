@@ -38,6 +38,8 @@ Since 3.31.0.
 
 Prints the build commands the scan would run (`swift build` or `xcodebuild`, one per scheme and variant) and the index stores it would read, then exits without building, indexing or analyzing. The configuration is checked first, so a mistake still exits with its usual status. Read-only queries such as `xcodebuild -list` or `swift build --show-bin-path` may still run to resolve the plan.
 
+See [Roadmap: Published](roadmap.md#published).
+
 ### `--explain`
 
 Since 3.22.0.

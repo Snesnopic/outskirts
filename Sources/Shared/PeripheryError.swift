@@ -42,7 +42,7 @@ public enum PeripheryError: Error, LocalizedError, CustomStringConvertible {
     case indexBuiltFromNotInGitWorkTree(path: String)
     case indexBuiltFromUnknownRevision(revision: String, repository: String, message: String)
     case variantBuildFailed(variant: String, scheme: String, underlying: Error)
-    case variantIndexStoreNotFound(variant: String, derivedDataPath: String)
+    case variantIndexStoreNotFound(missing: [(variant: String, derivedDataPath: String)])
     case packageVariantBuildFailed(variant: String, underlying: Error)
     case unreadableBuildSettings(detail: String?)
     case variantConfigurationsAllWithoutProjectConfigurations
@@ -75,7 +75,7 @@ public enum PeripheryError: Error, LocalizedError, CustomStringConvertible {
         case let .unknownGitRef(ref):
             return "The '--changed-since' ref '\(ref)' does not name a commit in this repository. Fetch it first (CI checkouts are often shallow) or pass another ref."
         case let .removedBazelOption(option):
-            return "\(option) is no longer supported: Bazel support was removed in 3.13.0, and outskirts 4.0 will no longer recognize the Bazel options and keys. The agoodkind/periphery fork maintains a Bazel mode."
+            return "\(option) is no longer supported: Bazel support was removed in 3.13.0, and outskirts 4.0 will no longer recognize the Bazel options and keys. A Bazel project can still be scanned from the index stores its build produces: see https://outskirts.dev/docs/getting-started/#other-build-systems."
         case let .underlyingError(error):
             return describe(error)
         case let .invalidScheme(name, project):
@@ -149,8 +149,12 @@ public enum PeripheryError: Error, LocalizedError, CustomStringConvertible {
                 "(Settings > Components) or leave the platform out with 'variant_platforms'."
             return variantFailure("Cannot build the variant '\(variant)' of scheme '\(scheme)'", underlying: underlying,
                                   missingToolchainMarkers: Self.missingSDKMarkers, advice: advice)
-        case let .variantIndexStoreNotFound(variant, derivedDataPath):
-            return "No index store for the variant '\(variant)' in \(derivedDataPath): build it first by scanning without '--skip-build'."
+        case let .variantIndexStoreNotFound(missing):
+            if missing.count == 1, let only = missing.first {
+                return "No index store for the variant '\(only.variant)' in \(only.derivedDataPath): build it first by scanning without '--skip-build'."
+            }
+            let variants = missing.map { "'\($0.variant)' in \($0.derivedDataPath)" }.joined(separator: ", ")
+            return "No index store for the variants \(variants): build them first by scanning without '--skip-build'."
         case let .packageVariantBuildFailed(variant, underlying):
             let advice = "If its triple or Swift SDK is not installed, install it " +
                 "(e.g. 'swift sdk install') or leave the triple out with 'variant_triples'."

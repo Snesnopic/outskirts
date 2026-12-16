@@ -12,6 +12,7 @@ Issues carry a priority label, from `P1` (first) to `P3`.
 
 Recent releases, newest first:
 
+- **3.34.1** (2026-12-16): Swift package scans refuse an unindexed configuration before building and `--print-commands` shows the index store they read; every variant without an index store is named; `fix --kind imports` announces its verification build; no format 1 warning for an empty configuration file.
 - **3.34.0** (2026-12-14): unused imports removed by `fix --kind imports`, checked by a verification build, and `--preview 4.0` to try the planned 4.0 defaults, both as 4.0 previews; outskirts no longer runs the `core.fsmonitor` command of an analyzed repository.
 - **3.33.0** (2026-12-08): configuration format 2 as a 4.0 preview (`version: 2`, strict validation, `extends`, `overrides`), `config migrate` and `config print`; Metal functions called through a `ShaderLibrary` value kept; unused imports of modules partly left out by `index_exclude` no longer reported.
 - **3.32.0** (2026-12-02): notice release for 4.0: deprecation warnings, a notice on single-build Xcode scans, update notices bounded to the installed major, and the [migrating to 4.0](migrating-to-4.0.md) guide.

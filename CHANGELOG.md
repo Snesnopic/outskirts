@@ -1,3 +1,16 @@
+## 3.34.1 (2026-12-16)
+
+3.34.1 fixes how Swift package scans choose and report their index store, and polishes `fix --kind imports`. Scan results are unchanged.
+
+##### Bug Fixes
+
+- `scan --print-commands` prints the index store the scan actually reads for a Swift package: with the swiftbuild backend in debug, the shared store, where it printed `<bin>/index/store`.
+- A Swift package scanned with a non-debug configuration and no index flag (`--enable-index-store` or `-index-store-path`) is refused before the build, with the same error as before, instead of after a full build.
+- With `--skip-build` and `every_variant`, the error lists every variant without an index store, with its path, instead of the first one only; the message for a single variant and the exit status are unchanged.
+- `fix --kind imports --apply` says `Building the project again to verify the fix...` before the verification build, which could run for minutes without output (silent with `--quiet`).
+- An empty configuration file (empty, or only spaces or comments) no longer triggers the warning that it uses format 1, in `scan`, `fix` and `config check`.
+- The error for the removed Bazel options and keys now points to scanning the index stores a Bazel build produces, described in "Other build systems".
+
 ## 3.34.0 (2026-12-14)
 
 3.34.0 brings two 4.0 previews, both opt-in: `outskirts fix --kind imports` removes unused imports, and `--preview 4.0` tries the planned 4.0 defaults in one run. Without them, results and behavior are unchanged. See "Unused imports (4.0 preview)" in the fix guide and "Try all of 4.0 at once" in "Migrating to 4.0", and please report what you find.

@@ -93,6 +93,30 @@ final class SPMVariantBuildTest: XCTestCase {
         ])
     }
 
+    /// A release build without an index-enabling flag writes no index store: the scan fails before the build.
+    func testWithoutEveryVariant_unindexedReleaseIsRefusedBeforeBuilding() throws {
+        let configuration = configuration { $0.buildArguments += ["-c", "release"] }
+        let shell = RecordingShell()
+
+        XCTAssertThrowsError(try driver(configuration, shell: shell).build()) { error in
+            guard case PeripheryError.spmConfigurationNotIndexed(configuration: "release", tried: _) = error else {
+                return XCTFail("Unexpected error: \(error)")
+            }
+        }
+        XCTAssertEqual(shell.buildCommands, [])
+    }
+
+    func testWithoutEveryVariant_indexedReleaseIsBuilt() throws {
+        for flags in [["--enable-index-store"], ["-Xswiftc", "-index-store-path", "-Xswiftc", "/tmp/store"]] {
+            let configuration = configuration { $0.buildArguments += ["-c", "release"] + flags }
+            let shell = RecordingShell()
+
+            try driver(configuration, shell: shell).build()
+
+            XCTAssertEqual(shell.buildCommands, [["swift", "build", "--build-tests"] + configuration.buildArguments])
+        }
+    }
+
     // MARK: - With every_variant
 
     func testEveryVariant_buildsEachVariantInItsOwnScratchPath() throws {
@@ -202,12 +226,31 @@ final class SPMVariantBuildTest: XCTestCase {
         XCTAssertTrue(shell.buildCommands.isEmpty)
 
         XCTAssertThrowsError(try driver.variantIndexStorePaths(builds)) { error in
-            guard case let .variantIndexStoreNotFound(variant, path) = error as? PeripheryError else {
+            guard case let .variantIndexStoreNotFound(missing) = error as? PeripheryError else {
                 return XCTFail("Unexpected error: \(error)")
             }
 
-            XCTAssertEqual(variant, "host · release")
-            XCTAssertEqual(path, builds[1].scratchPath?.string)
+            XCTAssertEqual(missing.map(\.variant), builds.dropFirst().map { $0.variant?.description ?? "" })
+            XCTAssertEqual(missing.map(\.derivedDataPath), builds.dropFirst().map { $0.scratchPath?.string ?? "" })
+            XCTAssertEqual(missing.first?.variant, "host · release")
+        }
+    }
+
+    func testEveryVariant_skippedBuildsWithoutVariantStoresFailNamingEveryVariant() throws {
+        let driver = driver(everyVariant { $0.skipBuild = true }, shell: RecordingShell())
+        let builds = try driver.builds()
+        XCTAssertGreaterThanOrEqual(builds.count, 2)
+
+        XCTAssertThrowsError(try driver.variantIndexStorePaths(builds)) { error in
+            guard case let .variantIndexStoreNotFound(missing) = error as? PeripheryError else {
+                return XCTFail("Unexpected error: \(error)")
+            }
+
+            XCTAssertEqual(missing.map(\.variant), builds.map { $0.variant?.description ?? "" })
+            XCTAssertEqual(missing.map(\.derivedDataPath), builds.map { $0.scratchPath?.string ?? "" })
+            for build in builds {
+                XCTAssertTrue(error.localizedDescription.contains("'\(build.variant?.description ?? "")' in \(build.scratchPath?.string ?? "")"))
+            }
         }
     }
 

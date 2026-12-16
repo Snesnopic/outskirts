@@ -140,7 +140,7 @@ struct FixCommand: ParsableCommand {
         if fixOptions.apply {
             if kinds.contains(.imports), !plan.changes.isEmpty {
                 try FixWriter.apply(plan) {
-                    try Self.explainingFailedRebuild(relativeTo: root) { try output.driver.verifyBuild(buildTests: Self.verificationBuildsTests) }
+                    try Self.explainingFailedRebuild(relativeTo: root, announce: { logger.info($0) }, build: { try output.driver.verifyBuild(buildTests: Self.verificationBuildsTests) })
                 }
             } else {
                 try FixWriter.apply(plan)
@@ -154,8 +154,11 @@ struct FixCommand: ParsableCommand {
         logger.info(plan.summary(relativeTo: root, applying: fixOptions.apply))
     }
 
-    /// Runs the verification build; a failure lists the files with errors and how to narrow the fix.
-    static func explainingFailedRebuild(relativeTo root: FilePath, _ build: () throws -> Void) throws {
+    static let verificationBuildNotice = "Building the project again to verify the fix..."
+
+    /// Announces and runs the verification build; a failure lists the files with errors and how to narrow the fix.
+    static func explainingFailedRebuild(relativeTo root: FilePath, announce: (String) -> Void, build: () throws -> Void) throws {
+        announce(verificationBuildNotice)
         do {
             try build()
         } catch let PeripheryError.verificationBuildFailed(cmd, logTail) {

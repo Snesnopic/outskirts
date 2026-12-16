@@ -19,7 +19,7 @@ final class RemovedBazelOptionsTest: XCTestCase {
                 let option = arguments[0].split(separator: "=")[0]
                 XCTAssertEqual(
                     message,
-                    "'\(option)' is no longer supported: Bazel support was removed in 3.13.0, and outskirts 4.0 will no longer recognize the Bazel options and keys. The agoodkind/periphery fork maintains a Bazel mode.",
+                    "'\(option)' is no longer supported: Bazel support was removed in 3.13.0, and outskirts 4.0 will no longer recognize the Bazel options and keys. A Bazel project can still be scanned from the index stores its build produces: see https://outskirts.dev/docs/getting-started/#other-build-systems.",
                     "\(arguments)"
                 )
             }

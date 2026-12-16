@@ -219,11 +219,19 @@ final class FixCommandTest: XCTestCase {
         XCTAssertTrue(description.contains("'swift' 'build'") || description.contains("swift build"), description)
     }
 
+    func testVerificationBuildIsAnnouncedBeforeItStarts() throws {
+        var events: [String] = []
+        try FixCommand.explainingFailedRebuild(relativeTo: FilePath("/root"), announce: { events.append($0) }, build: {
+            events.append("build")
+        })
+        XCTAssertEqual(events, [FixCommand.verificationBuildNotice, "build"])
+    }
+
     private func runRebuild(failingWith log: String) -> FailedRebuild? {
         do {
-            try FixCommand.explainingFailedRebuild(relativeTo: FilePath("/root")) {
+            try FixCommand.explainingFailedRebuild(relativeTo: FilePath("/root"), announce: { _ in }, build: {
                 throw PeripheryError.verificationBuildFailed(cmd: ["swift", "build"], logTail: log)
-            }
+            })
         } catch let error as FailedRebuild {
             return error
         } catch {

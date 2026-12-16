@@ -252,11 +252,33 @@ final class XcodebuildBuildProjectTest: XCTestCase {
 
             XCTAssertTrue(shell.buildCommands.isEmpty)
             XCTAssertThrowsError(try driver.plan(logger: quietLogger.contextualized(with: "index"))) { error in
-                guard case let .variantIndexStoreNotFound(variant, _) = error as? PeripheryError else {
+                guard case let .variantIndexStoreNotFound(missing) = error as? PeripheryError else {
                     return XCTFail("unexpected error \(error)")
                 }
 
-                XCTAssertEqual(variant, "macOS · Debug")
+                XCTAssertEqual(missing.map(\.variant), ["macOS · Debug"])
+                XCTAssertEqual(
+                    error.localizedDescription,
+                    "No index store for the variant 'macOS · Debug' in \(missing[0].derivedDataPath): build it first by scanning without '--skip-build'."
+                )
+            }
+        }
+
+        func testEveryVariant_skippedBuildsWithoutVariantStoresFailNamingEveryVariant() throws {
+            var configuration = everyVariant(platforms: ["macOS", "iOS Simulator"])
+            configuration.skipBuild = true
+            let (driver, xcodebuild) = try makeDriver(configuration, shell: RecordingShellMock())
+            let builds = try driver.builds()
+            let paths = try builds.map { try derivedDataPath(xcodebuild, arguments: $0.arguments).string }
+
+            XCTAssertThrowsError(try driver.variantIndexStorePaths(builds)) { error in
+                guard case let .variantIndexStoreNotFound(missing) = error as? PeripheryError else {
+                    return XCTFail("unexpected error \(error)")
+                }
+
+                XCTAssertEqual(missing.map(\.variant), builds.map { $0.variant?.description ?? "" })
+                XCTAssertEqual(missing.count, 2)
+                XCTAssertEqual(missing.map(\.derivedDataPath), paths)
             }
         }
 

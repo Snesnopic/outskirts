@@ -357,13 +357,18 @@
 
         /// The index store of each variant build; a variant left unbuilt, e.g. by `skip_build`, fails naming it.
         func variantIndexStorePaths(_ builds: [SchemeBuild]) throws -> Set<FilePath> {
-            try builds.mapSet { build in
+            var paths = Set<FilePath>()
+            var missing: [(variant: String, derivedDataPath: String)] = []
+            for build in builds {
                 do {
-                    return try xcodebuild.indexStorePath(project: project, schemes: Array(schemes), buildArguments: build.arguments)
+                    try paths.insert(xcodebuild.indexStorePath(project: project, schemes: Array(schemes), buildArguments: build.arguments))
                 } catch let PeripheryError.indexStoreNotFound(derivedDataPath) {
-                    throw PeripheryError.variantIndexStoreNotFound(variant: build.variant?.description ?? "", derivedDataPath: derivedDataPath)
+                    missing.append((variant: build.variant?.description ?? "", derivedDataPath: derivedDataPath))
                 }
             }
+            guard missing.isEmpty else { throw PeripheryError.variantIndexStoreNotFound(missing: missing) }
+
+            return paths
         }
 
         /// Refreshes the build cache entries in use and evicts the unused ones; a configured index store bypasses the cache.

@@ -91,6 +91,26 @@ final class SPMIndexStorePathTest: XCTestCase {
         }
     }
 
+    func testDriverPlan_releaseSkipBuild_refusesSharedDebugStore() throws {
+        let bin = try makeDirectory(".build/out/Products/Release")
+        _ = try makeDirectory(".build/out/v5/units")
+        let manifest = root.appendingPathComponent("package.json")
+        try Data("{}".utf8).write(to: manifest)
+        let configuration = Configuration()
+        configuration.skipBuild = true
+        configuration.buildArguments = ["-c", "release"]
+        configuration.jsonPackageManifestPath = FilePath(manifest.path)
+        let logger = Logger(quiet: true, verbose: false, colorMode: .never)
+        let package = SPM.Package(configuration: configuration, shell: StubShell(output: "\(bin)\n"), logger: logger)
+        let driver = SPMProjectDriver(pkg: package, configuration: configuration, logger: logger)
+
+        XCTAssertThrowsError(try driver.plan(logger: logger.contextualized(with: "test"))) { error in
+            guard case PeripheryError.spmConfigurationNotIndexed(configuration: "release", tried: _) = error else {
+                return XCTFail("Unexpected error: \(error)")
+            }
+        }
+    }
+
     func testNativeBackendReleaseStoreBuiltWithIndexStore() throws {
         let bin = try makeDirectory(".build/arm64-apple-macosx/release")
         _ = try makeDirectory(".build/arm64-apple-macosx/release/index/store/v5/units")

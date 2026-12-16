@@ -62,6 +62,19 @@ final class SPMBuildPlanTest: XCTestCase {
         XCTAssertEqual(plan.indexStores, ["\(scratch)/out/Products/Debug/index/store"])
     }
 
+    func testPlan_swiftBuildDebug_printsTheSharedStore() throws {
+        let root = try makeTemporaryDirectory("outskirts-build-plan")
+        addTeardownBlock { try FileManager.default.removeItem(at: root) }
+        let scratch = root.appendingPathComponent("scratch").path
+        try FileManager.default.createDirectory(atPath: "\(scratch)/out/v5/units", withIntermediateDirectories: true)
+
+        let configuration = Configuration()
+        configuration.buildArguments = ["--scratch-path", scratch]
+        let plan = try driver(configuration, shell: RecordingShell()).buildPlan()
+
+        XCTAssertEqual(plan.indexStores, [FilePath("\(scratch)/out").lexicallyNormalized().string])
+    }
+
     func testPlan_everyVariant_hasOneBuildCommandPerVariant() throws {
         let (plan, planShell, built) = try planAndBuild(configuration {
             $0.everyVariant = true

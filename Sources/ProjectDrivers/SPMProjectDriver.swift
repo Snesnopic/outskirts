@@ -44,6 +44,10 @@ extension SPMProjectDriver: ProjectDriver {
     public func build() throws {
         guard !configuration.skipBuild else { return }
 
+        if configuration.indexStorePath.isEmpty, !configuration.everyVariant {
+            try pkg.refuseUnindexedConfiguration(additionalArguments: configuration.buildArguments)
+        }
+
         for build in try builds() {
             try self.build(build)
         }
@@ -68,7 +72,12 @@ extension SPMProjectDriver: ProjectDriver {
             }
         } else {
             let binPath = try pkg.binPath(additionalArguments: configuration.buildArguments)
-            plan.indexStores = [binPath.appending("index/store").lexicallyNormalized().string]
+            let candidates = SPM.Package.indexStoreCandidates(
+                binPath: binPath,
+                configuration: SPM.Package.buildConfiguration(in: configuration.buildArguments)
+            )
+            let store = candidates.first { $0.appending("v5").exists } ?? candidates[0]
+            plan.indexStores = [store.string]
         }
         return plan
     }
@@ -262,20 +271,28 @@ extension SPMProjectDriver: ProjectDriver {
 
     /// The index store of each variant build; a variant left unbuilt, e.g. by `skip_build`, fails naming it.
     func variantIndexStorePaths(_ builds: [PackageBuild]) throws -> Set<FilePath> {
-        try builds.mapSet { build in
-            let notFound = PeripheryError.variantIndexStoreNotFound(variant: build.variant?.description ?? "", derivedDataPath: build.scratchPath?.string ?? "")
+        var paths = Set<FilePath>()
+        var missing: [(variant: String, derivedDataPath: String)] = []
+        for build in builds {
+            let notFound = (variant: build.variant?.description ?? "", derivedDataPath: build.scratchPath?.string ?? "")
             if let indexStorePath = build.indexStorePath {
-                guard indexStorePath.appending("v5").exists else { throw notFound }
-
-                return indexStorePath
+                if indexStorePath.appending("v5").exists {
+                    paths.insert(indexStorePath)
+                } else {
+                    missing.append(notFound)
+                }
+                continue
             }
 
             do {
-                return try pkg.indexStorePath(additionalArguments: build.arguments)
+                try paths.insert(pkg.indexStorePath(additionalArguments: build.arguments))
             } catch PeripheryError.spmIndexStoreNotFound {
-                throw notFound
+                missing.append(notFound)
             }
         }
+        guard missing.isEmpty else { throw PeripheryError.variantIndexStoreNotFound(missing: missing) }
+
+        return paths
     }
 
     /// Whether the plan reads the index stores of the variant builds rather than those of `index_store_path` or of the
