@@ -14,7 +14,8 @@ struct FileElementResolver {
 
     /// The absolute path of the element, `nil` when it has none, such as an element relative to the build products
     /// directory. An element whose path cannot be resolved, such as one outside any group after a bad merge, is
-    /// skipped with a warning instead of failing the scan.
+    /// skipped with a warning instead of failing the scan. XcodeProj standardizes the path, as Xcode does for the paths
+    /// of its index store: under `/private/tmp` on macOS, both spell the file `/tmp/...`.
     func path(of element: PBXFileElement, warn: (String) -> Void) -> FilePath? {
         do {
             return try element.fullPath(sourceRoot: sourceRoot.string).map { FilePath($0).lexicallyNormalized() }

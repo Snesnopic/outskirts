@@ -42,11 +42,12 @@ struct IndexCoverage {
     /// Targets with only some of their files indexed, or with none when some units of the store cannot be read (their
     /// files may be the target's). Throws when none of the expected files is indexed.
     func gaps() throws -> [Gap] {
-        let indexed = Set(plan.sourceFiles.keys.map { $0.path.lexicallyNormalized() })
+        let indexed = Set(plan.sourceFiles.keys.map { Self.comparable($0.path) })
         let expected = expectedFiles()
         let allExpected = Set(expected.values.joined())
+        let comparableExpected = Dictionary(uniqueKeysWithValues: allExpected.map { ($0, Self.comparable($0)) })
 
-        if !allExpected.isEmpty, indexed.isDisjoint(with: allExpected) {
+        if !allExpected.isEmpty, indexed.isDisjoint(with: comparableExpected.values) {
             throw PeripheryError.noIndexedSourceFiles(
                 fileCount: allExpected.count,
                 indexStorePaths: plan.indexStorePaths.map(\.string).sorted()
@@ -57,11 +58,18 @@ struct IndexCoverage {
         // were lost to read errors.
         let unitsWereLost = !plan.unreadableUnits.isEmpty
         return expected.sorted { $0.key < $1.key }.compactMap { target, files in
-            let missing = files.subtracting(indexed)
+            let missing = files.filter { !indexed.contains(comparableExpected[$0] ?? Self.comparable($0)) }
             guard !missing.isEmpty, unitsWereLost || missing.count < files.count else { return nil }
 
             return Gap(target: target, files: missing.sorted { $0.string < $1.string })
         }
+    }
+
+    /// The form a file is compared in with the units of the index: its real path, so that a file the project spells
+    /// `/tmp/...` matches the unit the index store records for `/private/tmp/...`, and the reverse. The paths shown keep
+    /// their spelling.
+    static func comparable(_ path: FilePath) -> FilePath {
+        FilePath(RealPath.resolve(path.lexicallyNormalized().string))
     }
 
     /// The source files of each scanned target, normalized, without those left out with `index_exclude`.

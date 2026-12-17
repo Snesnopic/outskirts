@@ -183,6 +183,12 @@ public enum RealPath {
         return lexicallyContained(FilePath(resolve(file.string)), in: FilePath(resolve(root.string)))
     }
 
+    /// The path of the file relative to the root, through `relativePath(of:within:)` when the file lies inside it,
+    /// else as written, such as `../Other/File.swift`.
+    public static func relative(_ file: FilePath, to root: FilePath) -> FilePath {
+        relativePath(of: file, within: root) ?? file.relativeTo(root)
+    }
+
     private static func lexicallyContained(_ file: FilePath, in root: FilePath) -> FilePath? {
         let relative = file.relativeTo(root)
         guard relative.components.first?.string != ".." else { return nil }

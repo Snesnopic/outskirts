@@ -1,6 +1,7 @@
 import Configuration
 import Foundation
 import Logger
+import Shared
 import SourceGraph
 import SystemPackage
 
@@ -185,7 +186,7 @@ extension OutputFormatter {
         var path = file.lexicallyNormalized()
 
         if configuration.relativeResults || Self.requiresRelativePaths, path.isAbsolute {
-            path = path.relativeTo(relativeResultsBase).removingRoot()
+            path = RealPath.relative(path, to: relativeResultsBase).removingRoot()
         }
 
         return path

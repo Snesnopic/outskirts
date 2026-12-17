@@ -65,7 +65,7 @@ final class SyncedGroupProjectTest: XCTestCase {
 
     func testDoesNotDuplicateFilesReferencedByBothGroupAndBuildPhase() throws {
         let target = try identifiedTarget("App")
-        let relativePaths = target.files(kind: .interfaceBuilder).map { $0.relativeTo(SyncedGroupProjectRoot).string }
+        let relativePaths = target.files(kind: .interfaceBuilder).map { RealPath.relative($0, to: SyncedGroupProjectRoot).string }
 
         XCTAssertEqual(relativePaths.filter { $0.hasSuffix("Referenced.xib") }.count, 1)
         XCTAssertEqual(relativePaths.filter { $0.hasSuffix("Included.xib") }.count, 1)
@@ -75,7 +75,7 @@ final class SyncedGroupProjectTest: XCTestCase {
         let target = try identifiedTarget("Widget")
 
         XCTAssertEqual(
-            target.files(kind: .infoPlist).map { $0.relativeTo(SyncedGroupProjectRoot).string },
+            target.files(kind: .infoPlist).map { RealPath.relative($0, to: SyncedGroupProjectRoot).string },
             ["Synced/Info.plist"]
         )
     }
@@ -90,7 +90,7 @@ final class SyncedGroupProjectTest: XCTestCase {
 
     private func interfaceBuilderFiles(of name: String) throws -> Set<String> {
         Set(try identifiedTarget(name).files(kind: .interfaceBuilder).map {
-            $0.relativeTo(SyncedGroupProjectRoot).string
+            RealPath.relative($0, to: SyncedGroupProjectRoot).string
         })
     }
 }

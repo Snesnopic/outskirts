@@ -20,17 +20,18 @@ extension IndexCoverage {
         case files(String, [FilePath])
     }
 
-    /// The module and platform of the units of each indexed file.
+    /// The module and platform of the units of each indexed file, keyed by its `comparable(_:)` path.
     func indexedUnits() -> [FilePath: Set<IndexedUnit>] {
         plan.sourceFiles.reduce(into: [:]) { result, entry in
             let units = entry.value.map { IndexedUnit(module: $0.unit.moduleName, platform: IndexPlatform(triple: $0.unit.target)) }
-            result[entry.key.path.lexicallyNormalized(), default: []].formUnion(units)
+            result[Self.comparable(entry.key.path), default: []].formUnion(units)
         }
     }
 
     /// For each target, the platforms it supports without any unit of its module, else its files without a unit of
     /// its module. A target whose module is unknown, or appears in no unit of the index (its name may be set where the
-    /// project driver cannot read it), is covered by units of any module for its files.
+    /// project driver cannot read it), is covered by units of any module for its files. `units` is keyed by
+    /// `comparable(_:)` paths.
     static func shortfalls(
         expected: [String: Set<FilePath>],
         units: [FilePath: Set<IndexedUnit>],
@@ -41,7 +42,8 @@ extension IndexCoverage {
         return expected.sorted { $0.key < $1.key }.flatMap { target, files -> [Shortfall] in
             let coverage = targets[target]
             let platforms = coverage?.platforms ?? []
-            let targetUnits = files.reduce(into: Set<IndexedUnit>()) { $0.formUnion(units[$1] ?? []) }
+            let fileUnits = Dictionary(uniqueKeysWithValues: files.map { ($0, units[comparable($0)] ?? []) })
+            let targetUnits = fileUnits.values.reduce(into: Set<IndexedUnit>()) { $0.formUnion($1) }
             let module = coverage?.moduleName.flatMap { indexedModules.contains($0) ? $0 : nil }
             let relevant = module.map { module in targetUnits.filter { $0.module == module } } ?? targetUnits
 
@@ -51,7 +53,7 @@ extension IndexCoverage {
             let missingPlatforms = platforms.filter { !$0.isCovered(by: indexedPlatforms) }
             guard missingPlatforms.isEmpty else { return [.target(target, platforms: missingPlatforms.sorted())] }
 
-            let unindexed = files.filter { (units[$0] ?? []).isDisjoint(with: relevant) }
+            let unindexed = files.filter { (fileUnits[$0] ?? []).isDisjoint(with: relevant) }
             return unindexed.isEmpty ? [] : [.files(target, unindexed.sorted { $0.string < $1.string })]
         }
     }

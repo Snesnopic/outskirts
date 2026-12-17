@@ -78,4 +78,30 @@ final class IndexCoverageTest: XCTestCase {
         XCTAssertEqual(try coverage(indexed: [a, b], expected: ["Lib": expected]).gaps(), [])
         XCTAssertEqual(try coverage(indexed: [a], expected: ["Lib": expected]).gaps(), [.init(target: "Lib", files: [b])])
     }
+
+    /// An app under `/private/tmp` on macOS: the project spells its files `/tmp/...` while the index store records
+    /// `/private/tmp/...`, or the reverse. A link and its target stand for both spellings on every platform.
+    func testFileSpeltThroughALinkOrItsRealPath_matchesItsUnit() throws {
+        let directory = FilePath(NSTemporaryDirectory()).appending("IndexCoverageTest-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(atPath: directory.appending("real").string, withIntermediateDirectories: true)
+        addTeardownBlock { try FileManager.default.removeItem(atPath: directory.string) }
+        try FileManager.default.createSymbolicLink(atPath: directory.appending("link").string, withDestinationPath: directory.appending("real").string)
+        let realFile = FilePath(RealPath.resolve(directory.string)).appending("real/A.swift")
+        let linkedFile = directory.appending("link/A.swift")
+        FileManager.default.createFile(atPath: realFile.string, contents: Data())
+        let ios = IndexCoverage.IndexedUnit(module: "Lib", platform: .iOS)
+
+        for (indexed, expected) in [(realFile, linkedFile), (linkedFile, realFile)] {
+            XCTAssertEqual(try coverage(indexed: [indexed, b], expected: ["Lib": [expected, b]]).gaps(), [], indexed.string)
+            XCTAssertEqual(
+                IndexCoverage.shortfalls(
+                    expected: ["Lib": [expected]],
+                    units: [IndexCoverage.comparable(indexed): [ios]],
+                    targets: ["Lib": CoverageTarget(moduleName: "Lib", platforms: [.iOS])]
+                ),
+                [],
+                indexed.string
+            )
+        }
+    }
 }

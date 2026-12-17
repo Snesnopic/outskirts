@@ -59,7 +59,7 @@ public enum SyntheticUsr {
     // MARK: - Private
 
     private static func relativePath(of file: FilePath, to projectRoot: FilePath) -> String {
-        (RealPath.relativePath(of: file, within: projectRoot) ?? file.relativeTo(projectRoot)).string
+        RealPath.relative(file, to: projectRoot).string
     }
 
     private static func legacyPosition(of location: Location, projectRoot: FilePath) -> String {

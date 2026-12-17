@@ -35,7 +35,7 @@ final class XcodeTargetTest: XCTestCase {
         try target.identifyFiles()
 
         XCTAssertTrue(target.files(kind: .interfaceBuilder).contains {
-            $0.relativeTo(ProjectRootPath).string == "Tests/XcodeTests/UIKitProject/UIKitProject/FileInGroupWithoutFolder.xib"
+            RealPath.relative($0, to: ProjectRootPath).string == "Tests/XcodeTests/UIKitProject/UIKitProject/FileInGroupWithoutFolder.xib"
         })
     }
 

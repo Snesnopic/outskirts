@@ -39,7 +39,7 @@ public struct FailedRebuild: Error, CustomStringConvertible {
             guard location.count >= 3, location.suffix(2).allSatisfy({ !$0.isEmpty && $0.allSatisfy(\.isNumber) }) else { continue }
 
             let path = location.dropLast(2).joined(separator: ":")
-            let file = path.hasPrefix("/") ? FilePath(path).relativeTo(root).string : path
+            let file = path.hasPrefix("/") ? RealPath.relative(FilePath(path), to: root).string : path
             if !files.contains(file) {
                 files.append(file)
             }
