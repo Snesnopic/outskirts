@@ -16,6 +16,7 @@
         func testRetainsParameterSummaryKeys() {
             assertReferenced(.localizedString("mac_ai_summary_when_key"))
             assertReferenced(.localizedString("mac_ai_summary_otherwise_key"))
+            assertReferenced(.localizedString("mac_ai_summary_named_key ${name} and ${flag}, 100%"))
         }
 
         func testRetainsOtherAppIntentsKeys() {
@@ -32,6 +33,7 @@
 
         func testDoesNotRetainUnusedAppIntentsKeys() {
             assertNotReferenced(.localizedString("mac_ai_unused_key"))
+            assertNotReferenced(.localizedString("mac_ai_unused_summary_key ${name}"))
         }
     }
 #endif

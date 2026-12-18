@@ -50,6 +50,20 @@ final class AppIntentsLocalizedStringSyntaxVisitorTest: XCTestCase {
         ])
     }
 
+    func testNamesInterpolatedAppIntentsParameters() throws {
+        let callSites = try collectCallSites(from: """
+        Summary("Greet \\(\\.$name) at 100% now")
+        Summary("Greet \\(\\Intent.$name) and \\(\\.$flag)", table: "Other")
+        AppShortcut(intent: Intent(), phrases: ["Greet \\(\\.$name) with \\(.applicationName)"])
+        Text("Count \\(count) at 100% now")
+        """)
+
+        XCTAssertEqual(Set(callSites.flatMap(\.allKeys)), [
+            "Greet ${name} at 100% now", "Greet ${name} and ${flag}", "Other",
+            "Greet ${name} with ${applicationName}", "Count %@ at 100%% now",
+        ])
+    }
+
     func testRetainsAppIntentsDeclarationKeys() throws {
         let usedKeys = try collectUsedStringKeys(from: """
         struct Intent {

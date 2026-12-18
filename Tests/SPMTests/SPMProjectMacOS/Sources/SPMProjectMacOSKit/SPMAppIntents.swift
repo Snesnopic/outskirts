@@ -41,6 +41,26 @@ public enum SPMAppIntentsNamespace {
         }
     }
 
+    public struct NamedParametersIntent: AppIntent {
+        public static let title: LocalizedStringResource = "mac_ai_intent_title_key"
+
+        @Parameter(title: "mac_ai_param_name_key")
+        public var name: String
+
+        @Parameter(title: "mac_ai_param_flag_key")
+        public var flag: Bool
+
+        public init() {}
+
+        public static var parameterSummary: some ParameterSummary {
+            Summary("mac_ai_summary_named_key \(\.$name) and \(\.$flag), 100%")
+        }
+
+        public func perform() async throws -> some IntentResult {
+            .result()
+        }
+    }
+
     public struct Shortcuts: AppShortcutsProvider {
         public static var appShortcuts: [AppShortcut] {
             AppShortcut(
